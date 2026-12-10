@@ -13,7 +13,7 @@
 
 | Data | Hvor lenge | Slik slettes det |
 | --- | --- | --- |
-| Konto, profil, e-postadresse, profilbilde, varslingsvalg, chatenheter og -nøkler | Så lenge kontoen finnes | Med en gang kontoen slettes (`accountDeletionSteps`); innloggingsidentiteten kort etter (outbox) |
+| Konto, profil, e-postadresse, profilbilde og varslingsvalg | Så lenge kontoen finnes | Med en gang kontoen slettes (`accountDeletionSteps`); innloggingsidentiteten kort etter (outbox) |
 | Ting og bilder av dem | Til eieren sletter tingen eller kontoen | Tingslettingen og kontoslettingen; bildefilen kort etter (outbox) |
 | Miniatyrbilde av en slettet ting, hos lånene og forespørslene om den (PS-OBJ-021) | Gjennom piloten, til eieren sletter kontoen | Kontoslettingen |
 | Svar på et miljøs krav for å bli med | Til 90 dager etter at medlemskapet er avsluttet | Slettejobben |
@@ -22,7 +22,7 @@
 | Funn om dobbeltkontoer og falsk identitet (WP-55) | Gjennom piloten, også etter kontosletting | Bare plattformforvaltere som ikke selv er part, ser dem |
 | Blokkeringer | Gjennom piloten, også etter kontosletting (PS-USR-006) | — |
 | Hendelsesloggen (`audit_events`): bare ID-er, koder og tidspunkter | Gjennom piloten | Trengs for historikken og for å gjenopprette uten at slettet data kommer tilbake |
-| Privat chat på serveren (chiffertekst, nøkkelpakker, koblingsforespørsler, historikkarkiver) | Til alle enheter har hentet meldingen, senest 30 dager; resten etter [ADR-0010](../architecture/decisions/ADR-0010-e2ee-protokoll-enheter-og-recovery.md) §8 | `/api/internal/chat-retention` (hver time) |
+| Private samtaler og meldinger ([ADR-0012](../architecture/decisions/ADR-0012-serverbasert-privat-chat.md)) | Så lenge minst én av deltakerne har konto. Sletter en deltaker kontoen, beholder den andre samtalen, med avsenderen vist som tidligere bruker | Kontoslettingen sletter samtalen med meldingene når ingen av deltakerne har konto lenger |
 | Varsler i appen, lest eller ulest | 180 dager. Varsler om et lån som fortsatt er reservert eller aktivt, står til lånet er over | Slettejobben |
 | E-postleveranser (status, aldri adresse eller innhold) | 30 dager etter at de er sendt eller droppet | Slettejobben |
 | Utførte outbox-meldinger | 30 dager. Feilede står til de er håndtert | Slettejobben |

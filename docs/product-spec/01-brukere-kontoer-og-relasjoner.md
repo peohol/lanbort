@@ -60,14 +60,14 @@ Etter overgang til Vipps skal en slik invitasjon alltid føre til **Vipps-regist
 
 En bruker kan vise en midlertidig QR-kode («Min QR-kode») som gjelder i fem minutter. Bare den nyeste koden virker. En annen innlogget bruker som skanner koden, eller skriver den inn der kameraet ikke kan brukes, ser bare personens navn og relasjonen mellom dem, og kan sende en venneforespørsel. Skanning gir aldri vennskap av seg selv; personen godtar eller avslår som vanlig.
 
-Koden røper ikke e-postadresse eller noen fast identifikator, og serveren lagrer bare et fingeravtrykk av den. En kode som er utløpt, erstattet, ens egen eller tilhører noen som blokkerer den som skanner, gir det samme svaret som en kode som ikke finnes. Blokkering og sperren etter avslag gjelder som for andre forespørsler. QR-koden er atskilt fra kodene som kobler enheter til privat chat.
+Koden røper ikke e-postadresse eller noen fast identifikator, og serveren lagrer bare et fingeravtrykk av den. En kode som er utløpt, erstattet, ens egen eller tilhører noen som blokkerer den som skanner, gir det samme svaret som en kode som ikke finnes. Blokkering og sperren etter avslag gjelder som for andre forespørsler.
 
 ### PS-USR-015 — Invitasjon av nye deltakere i den lukkede piloten
-**Forankring:** PS-USR-001, PS-NFR-015; OD-0056
+**Forankring:** PS-USR-001, PS-NFR-015
 
 Mens piloten er lukket, kan bare produkteierens konto invitere en adresse uten konto til Lånbort. Mottakeren får en e-post med avsenderens navn og en lenke til innloggingen, og kan logge inn med engangskode og registrere seg som vanlig, uten at noen lager brukeren manuelt. Valget «Spør også om å bli venner» er av som standard. Alle andre kan bare sende venneforespørsler på e-post til adresser som allerede har konto, og bruke QR-koden; en adresse uten konto får da ingenting.
 
-Registreringen er fortsatt lukket for alle andre, og sperrene for privat chat i piloten (PS-COM-023) gjelder uendret. En invitasjon som trekkes tilbake eller utløper før den er tatt i bruk, fjerner adressen fra innloggingstjenesten igjen.
+Registreringen er fortsatt lukket for alle andre. En invitasjon som trekkes tilbake eller utløper før den er tatt i bruk, fjerner adressen fra innloggingstjenesten igjen.
 
 ### PS-USR-016 — Bare Vipps kan registrere ordinære kontoer
 **Forankring:** [Brukeridentitet og grunnkrav](../vision/02-brukere-roller-og-relasjoner.md)
@@ -87,7 +87,7 @@ På en ny, ukjent eller tilbakekalt enhet/nettleserinstallasjon må brukeren fø
 ### PS-USR-019 — Eksisterende pilotkontoer beholdes
 **Forankring:** [Brukeridentitet og grunnkrav](../vision/02-brukere-roller-og-relasjoner.md); VP-05, VP-10
 
-En pilotbruker skal koble Vipps-identitet til samme interne konto, ved å bevise kontroll over både pilotkontoen og Vipps-identiteten. Lik e-post eller navn er utilstrekkelig. Alle eksisterende sosiale relasjoner, miljøer, ting, lån og historikk skal bevares. Privat chats nøkler, enhetssertifikater, tilbakekallinger og recovery følger ADR-0010, ikke automatisk Vipps-innlogging. Feil eller duplikater skal føre til sikkert avslag, aldri stille sammenføyning eller tap av konto.
+En pilotbruker skal koble Vipps-identitet til samme interne konto, ved å bevise kontroll over både pilotkontoen og Vipps-identiteten. Lik e-post eller navn er utilstrekkelig. Alle eksisterende sosiale relasjoner, miljøer, ting, lån og historikk skal bevares. Private samtaler hører til kontoen, ikke til innloggingsmetoden, og følger med uendret (ADR-0012). Feil eller duplikater skal føre til sikkert avslag, aldri stille sammenføyning eller tap av konto.
 
 ### PS-USR-007 — Blokkering opphever ikke etablerte forpliktelser
 **Forankring:** VP-05, VP-10, VP-11

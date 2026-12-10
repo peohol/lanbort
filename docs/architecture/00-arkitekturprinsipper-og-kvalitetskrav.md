@@ -32,7 +32,7 @@ E-post, push, søkeindeksering og bakgrunnsjobber skal utløses fra en sikker he
 ### Privat chat er et separat fortrolighetsdomene
 **Forankring:** PS-COM-005, PS-NFR-007
 
-Privat E2EE-chat skal ikke være den autoritative kilden til avtalevilkår eller lånestatus. Strukturerte hendelser og administrative saker lagres separat.
+Privat chat skal ikke være den autoritative kilden til avtalevilkår eller lånestatus. Strukturerte hendelser og administrative saker lagres separat.
 
 ### Minimering foran bekvemmelighetskopiering
 **Forankring:** PS-NFR-008

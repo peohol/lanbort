@@ -1,12 +1,12 @@
 # Sikkerhet og threat model
 
-> **Status:** Revidert før den lukkede piloten 11. oktober 2026: hver trussel har fått «I piloten» (hva som er bygget, og hvor det er testet) og «Gjenstår». Ingen gjenstående punkt hindrer den lukkede piloten; de som må løses før bred lansering, står samlet [nederst](#gjenstår-før-bred-lansering). Skal revideres igjen før bred lansering.
+> **Status:** Revidert før den lukkede piloten 11. oktober 2026: hver trussel har fått «I piloten» (hva som er bygget, og hvor det er testet) og «Gjenstår». Revidert igjen 10. desember 2026 da ende-til-ende-krypteringen i privat chat ble erstattet av en vanlig, serverbasert meldingstjeneste ([ADR-0012](decisions/ADR-0012-serverbasert-privat-chat.md)). Ingen gjenstående punkt hindrer den lukkede piloten; de som må løses før bred lansering, står samlet [nederst](#gjenstår-før-bred-lansering). Skal revideres igjen før bred lansering.
 
 ## Beskyttelsesverdige verdier
 
 - kontoinnlogging og verifiserte kontaktkanaler
 - skjulte miljøers eksistens, medlemskap og aktivitet
-- privat E2EE-chat og vedlegg
+- innholdet i private samtaler
 - saks-/modereringdata
 - låneavtaler, returer og historikk
 - eier-/administratorrettigheter
@@ -16,13 +16,15 @@
 ## Viktige trusler og krav
 
 ### Konto-overtakelse
-**Risiko:** angriper får tilgang til lån, skjulte miljøer eller administrasjon.
+**Risiko:** angriper får tilgang til lån, skjulte miljøer, administrasjon eller hele historikken i brukerens private samtaler.
 
 **Tiltak:** korte/revokerbare sesjoner, sikker recovery, rate limiting, re-autentisering ved sensitive handlinger og sterkere autentisering for plattformforvaltere (WebAuthn som andre faktor, ADR-0011; til den er implementert, avvises privilegerte plattformforvalterhandlinger).
 
 **I piloten:** innlogging bare med engangskode på e-post (6 siffer, gyldig i 10 minutter), ingen passord og ingen åpen registrering (`[auth] enable_signup = false` i produksjon). Tilgangstokenet varer en time og fornyes med roterende fornyelsestoken; serveren sjekker brukeren hos Auth på hver forespørsel. Kodene begrenses per adresse og per klient før Auth spørres (WP-73, `withCodeLimits`). Fire sensitive kommandoer krever ny innlogging. Plattformforvaltning er av i produksjon (`PLATFORM_STEWARDS_ENABLED` ikke satt). En sperret eller sovende konto beholder bare minimumstilgangen til det den allerede er bundet av (`keepsMinimumAccess`). Testet i `rate-limits.spec.ts`, `auth`-pakkens tester og WP-70-sikkerhetstesten.
 
-**Gjenstår:** ingen øvre levetid for en innlogging og ingen «logg ut overalt»; utlogging gjelder bare nettleseren. En konto kan ikke gjenopprettes uten e-posten; da må driften kontaktes.
+«Mine enheter» under Konto viser de innloggede enhetene og lar brukeren logge ut en enhet, for eksempel en mistet telefon (ADR-0012 §9).
+
+**Gjenstår:** ingen øvre levetid for en innlogging. En konto kan ikke gjenopprettes uten e-posten; da må driften kontaktes.
 
 ### Autorisasjonsbypass / IDOR
 **Risiko:** bruker gjetter ID eller manipulerer API og får annen kontekst.
@@ -61,11 +63,11 @@
 **Gjenstår:** ingen.
 
 ### XSS og klientkompromiss
-**Risiko:** særlig alvorlig fordi E2EE-nøkler finnes i klienten.
+**Risiko:** skript som kjører i appen, kan gjøre alt den innloggede brukeren kan, også lese brukerens private samtaler.
 
 **Tiltak:** streng CSP, ingen vilkårlig tredjepartsskript på sensitive flater, escaping/sanitization, sikre dependencies, begrenset token-/nøkkeltilgang og separat vurdering av eventuell analytics.
 
-**I piloten:** CSP med nonce og `strict-dynamic` for skript, `frame-ancestors 'none'`, HSTS og `nosniff` (sjekket i produksjon). Ingen tredjepartsskript og ingen analyse. React escaper alt, og koden bruker aldri `dangerouslySetInnerHTML`. Sesjonen ligger i HttpOnly-cookies, så skript når ikke tokenet. Privat chat, der nøklene finnes, er på bare i den lukkede piloten (OD-0056).
+**I piloten:** CSP med nonce og `strict-dynamic` for skript, `frame-ancestors 'none'`, HSTS og `nosniff` (sjekket i produksjon). Ingen tredjepartsskript og ingen analyse. React escaper alt, og koden bruker aldri `dangerouslySetInnerHTML`. Sesjonen ligger i HttpOnly-cookies, så skript når ikke tokenet. Meldingstekst vises bare som tekst, aldri som HTML eller lenker som kjører skript.
 
 **Gjenstår:** stiler tillater `'unsafe-inline'`, og ingen lint-regel forbyr `dangerouslySetInnerHTML`.
 
@@ -79,11 +81,11 @@
 ### Ondsinnede opplastinger
 **Risiko:** malware, HTML/SVG/script, metadata-lekkasje.
 
-**Tiltak:** allowlist filtyper, størrelsesgrenser, sikker content-disposition, bildebehandling/metadatafjerning for vanlige bilder og malware-kontroll der serveren har klartekst. E2EE-vedlegg kan ikke serverskannes; klienten må begrense typer og behandle dem som ubetrodde filer.
+**Tiltak:** allowlist filtyper, størrelsesgrenser, sikker content-disposition, bildebehandling/metadatafjerning for vanlige bilder og malware-kontroll.
 
 **I piloten:** bare bilder. Serveren avgjør typen ut fra innholdet (JPEG, PNG eller WebP), avviser bilder over 50 megapiksler og koder alt om til WebP uten metadata, så det som lagres, er laget av serveren selv; det erstatter malware-kontroll. Størrelsen begrenses mens forespørselen leses (4 MiB for ting, 1 MiB for profilbilder), bøttene er private og tar bare WebP, og bildene leveres av serveren etter tilgangskontroll med `nosniff`. Opplastinger har egen fartsgrense (`uploads`). Testet i `images.test.ts` og `objects.spec.ts` (metadata fjernet, HTML og for store filer avvist). Nettleseren leser og tegner hvert valgte bilde på nytt før opplasting, uansett filnavn og oppgitt type, så forhåndsvisningen er det som sendes. HEIC-bilder som nettleseren ikke kan lese, gjøres om til JPEG av serveren (`/api/images/conversion`, libheif som WebAssembly, samme pikselgrense og fartsgrense som opplastinger); ingenting lagres der, og resultatet går gjennom samme opplasting som andre bilder (`heif.test.ts`, `photo-variants.spec.ts`).
 
-**Gjenstår:** begrensning av typer for E2EE-vedlegg vurderes i Port C.
+**Gjenstår:** ingen. Chatten har ingen vedlegg; kommer det, gjelder tilgangsregelen i ADR-0012 punkt 7.
 
 ### Spam, trakassering og scraping
 **Tiltak:** kontekstkrav for første kontakt, rate limits, blokkering, rapportering, anti-automation-signaler og streng søke-/profiltilgang.
@@ -109,18 +111,38 @@
 **Gjenstår:** gjenoppretting av Supabases egen backup er ikke øvd.
 
 ### Kompromittert webklient / klientleveranse
-**Risiko:** E2EE beskytter ikke mot kode som kjører inne i selve endepunktet. En kompromittert distribusjon, XSS eller ondsinnet klientkode kan lese klartekst/nøkler før kryptering eller etter dekryptering.
+**Risiko:** en kompromittert distribusjon eller ondsinnet avhengighet kan lese og endre alt brukeren ser og gjør i appen.
 
 **I piloten:** låst `pnpm-lock.yaml`, alle GitHub Actions festet til commit, `pnpm audit` og hemmelighetsskanning (Gitleaks, hele historikken) i CI, og CI med bare lesetilgang. Bare produkteier og Claude kan skrive til repoet.
 
-**Gjenstår:** ingen automatiske varsler om sårbare avhengigheter mellom endringene (som Dependabot), ingen kodeanalyse (som CodeQL), og nøkkelhåndteringen i chat er ikke gjennomgått uavhengig (Port C; i piloten med et bevisst unntak, [risikovurderingen](../implementation/chat-pilot-risikovurdering.md)).
+**Gjenstår:** ingen automatiske varsler om sårbare avhengigheter mellom endringene (som Dependabot) og ingen kodeanalyse (som CodeQL).
 
-**Tiltak:** streng CSP, minimal tredjepartskode, dependency-/supply-chain-kontroll, sikre deploy-prosesser og eksplisitt sikkerhetsreview av nøkkelhåndtering. Produktet skal ikke beskrive nettleser-E2EE som beskyttelse mot en kompromittert klient; hva den beskytter mot og ikke, står i [ADR-0010](decisions/ADR-0010-e2ee-protokoll-enheter-og-recovery.md). Dersom det senere kreves sterkere beskyttelse mot kompromittert webdistribusjon, må signert/native klient eller tilsvarende vurderes særskilt.
+**Tiltak:** streng CSP, minimal tredjepartskode, dependency-/supply-chain-kontroll og sikre deploy-prosesser.
 
-### E2EE-misbruk
-Serveren kan ikke moderere klartekst i privat chat proaktivt. Produktkontroller må derfor være blokkering, rate limits, lokal rapport-/innsendingsfunksjon og metadata-minimerte sikkerhetssignaler. E2EE skal ikke svekkes for å gi generell administratorinnsyn.
+### Uvedkommende leser private meldinger
+**Risiko:** en annen bruker, en miljøadministrator, en plattformforvalter eller noen med tilgang til driften leser meldinger i en samtale de ikke er med i. Meldingene lagres som tekst på serveren ([ADR-0012](decisions/ADR-0012-serverbasert-privat-chat.md)), så vernet hviler på tilgangskontrollen og på hvem som har tilgang til driften.
 
-**I piloten:** privat chat slås på for inviterte deltakere (`CHAT_ENABLED=pilot`, OD-0056) med blokkering, fartsgrenser og innsending av kopier av private meldinger i en sak (WP-46). Hver deltaker bekrefter før første gangs bruk at krypteringen ikke er uavhengig gjennomgått (PS-COM-023).
+**Tiltak:** bare deltakerne leser og skriver, avgjort av domenepolicyer på serveren; alle andre får samme svar som for en samtale som ikke finnes. Det finnes ikke noe grensesnitt for å lese andres meldinger, heller ikke for administratorer og forvaltere. Kryptering under overføring (TLS) og ved lagring, også i backuper, gjøres av plattformene. Unntaksvis innsyn fra driften krever produkteiers ja i den konkrete saken, er formålsbegrenset og føres i driftsloggen ([pilotdrift](../implementation/pilot-operations.md#innsyn-i-private-meldinger)).
+
+**I piloten:** nettleseren har ingen direkte tilgang til chattabellene; lesing, sending, sidevis historikk og «Legg fram i sak» sjekker deltakelse for hver forespørsel. Bare produkteier og Claude-øktene som jobber for ham har tilgang til produksjonsdatabasen, Supabase og backup-repoet (Claude gjennom Supabase-koblingen og arbeidsflyten «Supabase production»); innsynsrutinen gjelder også Claude, så spørringer mot meldingene henter aldri meldingsteksten uten produkteiers ja. Tilgangen er testet på databasenivå (pgTAP), i domenets integrasjonstester med negative tilfeller og i WP-70-probene for hver rute med samtale-ID.
+
+**Gjenstår:** ingen.
+
+### Meldingsinnhold lekker til logger og tredjeparter
+**Risiko:** meldingstekst havner i logger, feilrapporter, varsler, e-post eller analyse, der den leses av andre eller lagres lenger enn samtalen.
+
+**Tiltak:** loggeren slipper bare gjennom felt på tillatelseslisten, og meldingstekst er ikke på den. Teksten valideres før den sendes til databasen, slik at en databasefeil ikke tar med radinnholdet. Domenehendelser og varsler for chat inneholder bare ID-er, navn og antall; e-post om nye meldinger er generisk. Ingen analyse- eller tredjepartsskript.
+
+**I piloten:** som tiltakene. Testet i observability-pakkens tester og i varslingstestene (ingen meldingstekst i varsel eller e-post).
+
+**Gjenstår:** ingen.
+
+### Misbruk i privat chat
+Lånbort overvåker eller skanner ikke meldingsinnhold automatisk. Produktkontrollene er blokkering, første kontakt bare med en sammenheng, fartsgrenser, rapportering og at en part selv kan legge fram meldinger i en sak.
+
+**I piloten:** chat er på for alle innloggede (bare inviterte kan logge inn) med blokkering, fartsgrenser og «Legg fram i sak» (WP-46), der serveren kopierer de valgte meldingene etter å ha sjekket at brukeren er deltaker i samtalen og part i saken.
+
+**Gjenstår:** ingen.
 
 ## Hemmeligheter
 
@@ -146,14 +168,13 @@ Før pilot (alle gjort, se over):
 
 Før bred lansering:
 - uavhengig sikkerhetsgjennomgang/penetrasjonstest
-- særskilt E2EE-review
 - juridisk/personvern-gjennomgang
 
 ## Gjenstår før bred lansering
 
-Det som står under «Gjenstår» over, vurderes som akseptabelt i den lukkede piloten fordi bare inviterte kan logge inn, chat og plattformforvaltning er av, og alvorlige hendelser har en betjent kanal. Før bred lansering må i tillegg dette være på plass:
+Det som står under «Gjenstår» over, vurderes som akseptabelt i den lukkede piloten fordi bare inviterte kan logge inn, plattformforvaltning er av, og alvorlige hendelser har en betjent kanal. Før bred lansering må i tillegg dette være på plass:
 
-- øvre levetid for innlogginger og «logg ut overalt»
+- øvre levetid for innlogginger
 - varsler om sårbare avhengigheter og kodeanalyse i CI
 - automatiseringssignaler ved åpen registrering
 - en øvelse i å gjenopprette Supabases egen backup

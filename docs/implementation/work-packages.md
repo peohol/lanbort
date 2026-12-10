@@ -124,19 +124,19 @@ E-postlevering via adapter og minimal sensitiv payload. OD-0004 kan ferdigstille
 **Avhenger av:** OD-0005  
 Dokumenter nøkkel-, multi-device- og recovery-modell før meldingsimplementasjon.
 
-**Status:** Ferdig. OD-0005 er avgjort i [ADR-0010](../architecture/decisions/ADR-0010-e2ee-protokoll-enheter-og-recovery.md), med kryptogrunnlaget og testene i `packages/e2ee`. ADR-en beskriver hva WP-43, WP-44 og WP-46 bygger videre på.
+**Status:** Ferdig, og erstattet 10. desember 2026: ADR-0010 er erstattet av [ADR-0012](../architecture/decisions/ADR-0012-serverbasert-privat-chat.md), og `packages/e2ee` fjernes i #254.
 
-### WP-43 — Privat E2EE-chat
-**Krav:** PS-COM-004–006, PS-NFR-007; ADR-0003, ADR-0010  
-Ciphertext-lagring, klientkryptering, ingen lesebekreftelser og kontrollert første kontakt.
+### WP-43 — Privat chat
+**Krav:** PS-COM-004–006, PS-COM-009, PS-COM-017, PS-COM-018, PS-NFR-007; ADR-0003, ADR-0012  
+Samtaler og meldinger bare for deltakerne, ingen lesebekreftelser og kontrollert første kontakt.
 
-**Status:** Ferdig bygget. På i den lukkede piloten med et bevisst unntak fra Port C (OD-0056, [risikovurderingen](chat-pilot-risikovurdering.md)); hver bruker bekrefter merknaden før første gangs bruk (PS-COM-023, se [servergrensen](server-boundary.md#privat-chat-wp-43)). Del 1 er serverens leveringstjeneste. Del 2 er krypteringen i nettleseren, lagringen på enheten, chatsidene, «Mine enheter», kobling med QR-kode eller kode, tilbakestilling og sikkerhetskoden. Gjenopprettingsnøkkelen med sikkerhetskopi (ADR-0010 punkt 8, PS-COM-019) er bygget 10. oktober 2026. Kjent og bevisst utsatt: kryptering i en egen Web Worker (ADR-0010 sier «bør»), og reparasjon av en enhet som har kommet i utakt med en gruppe uten å tilbakestille. En ny enhet som venter på godkjenning, må holde siden åpen; lastes den på nytt, må koblingen startes igjen.
+**Status:** Først bygget med ende-til-ende-kryptering (ADR-0010, oktober 2026). Bygges om til en vanlig, serverbasert meldingstjeneste i #254 ([ADR-0012](../architecture/decisions/ADR-0012-serverbasert-privat-chat.md)), uten enheter, nøkler, kobling, gjenopprettingsnøkkel, sikkerhetskoder eller merknad, og med historikken på alle enheter rett etter innlogging. Arbeidspakkene står i #254: ADR-en og kjernekravene (AP1), serveren (AP2), klienten og fjerning av den gamle koden (AP3), innloggede enheter i «Mine enheter» (AP4), databaseopprydding med nullstilling av chatten (AP5, produkteiers ja 10. desember 2026), dokumentasjonen (AP6), akseptansetestene (AP7) og sluttgjennomgangen (AP8).
 
 ### WP-44 — Lånelogistikk ved blokkering
 **Krav:** PS-COM-007  
 Egen lånebundet samtaletype med servervalidert åpning/stenging.
 
-**Status:** Ferdig: databasen åpner kanalen ved blokkering mellom partene i et pågående lån og stenger den når lånet avsluttes eller partene byttes, og meldingene går i en egen kryptert samtaletype på privat chats leveringstjeneste, med korte meldinger og ingen levering etter stenging (se [servergrensen](server-boundary.md#lånelogistikk-ved-blokkering-wp-44)). OD-0020 er besluttet (6. oktober 2026): samtalen kan ikke stenges av én part mens lånet pågår, og avsluttes først når lånet avsluttes. Hver part kan dempe samtalen eller fjerne den fra sin egen liste i «Om samtalen», og den ubrukte veien for tidlig stenging som sikkerhetstiltak er fjernet (10. oktober 2026). I nettleseren tilbyr lånets side samtalen når kanalen er åpen, samtalen er merket som kun for praktisk avslutning av lånet med lenke til det, og skrivefeltet sier fra før en melding blir for lang.
+**Status:** Ferdig: databasen åpner kanalen ved blokkering mellom partene i et pågående lån og stenger den når lånet avsluttes eller partene byttes, og meldingene går i en egen samtaletype i privat chat, med korte meldinger og ingen nye meldinger etter stenging (se [servergrensen](server-boundary.md#lånelogistikk-ved-blokkering-wp-44)). OD-0020 er besluttet (6. oktober 2026): samtalen kan ikke stenges av én part mens lånet pågår, og avsluttes først når lånet avsluttes. Hver part kan dempe samtalen eller fjerne den fra sin egen liste i «Om samtalen», og den ubrukte veien for tidlig stenging som sikkerhetstiltak er fjernet (10. oktober 2026). I nettleseren tilbyr lånets side samtalen når kanalen er åpen, samtalen er merket som kun for praktisk avslutning av lånet med lenke til det, og skrivefeltet sier fra før en melding blir for lang.
 
 ### WP-45 — Administrative saker og kø
 **Krav:** PS-COM-010–015  
@@ -144,9 +144,9 @@ Sakstyper, partstilgang, tildeling, habilitet og separate forklaringsrunder.
 
 ### WP-46 — Privat melding som saksdokumentasjon
 **Krav:** PS-COM-013  
-Lokal dekryptering og eksplisitt innsendt kopi uten bakdør til privat chat.
+Eksplisitt innsendt kopi av valgte meldinger, uten vei fra saken til resten av samtalen.
 
-**Status:** Serversiden er ferdig: en deltaker kan sende inn en lesbar kopi av valgte private meldinger sammen med det hen skriver i en sak, og kopien blir saksdata (se [servergrensen](server-boundary.md)). Valget av meldinger, der meldingene dekrypteres på enheten, er en chatside (`/samtaler/sak/[caseId]`) og følger privat chats bryter. Vedlegg kan ikke sendes inn ennå, fordi verken privat chat eller saker har vedlegg.
+**Status:** Ferdig. En deltaker kan legge fram valgte private meldinger sammen med det hen skriver i en sak, og kopien blir saksdata (se [servergrensen](server-boundary.md)). Med ADR-0012 kopierer serveren meldingene selv etter å ha sjekket at brukeren er deltaker i samtalen og part i saken (#254). Vedlegg kan ikke sendes inn, fordi verken privat chat eller saker har vedlegg.
 
 ## Fase 5
 
@@ -247,9 +247,9 @@ Verifiser Vipps' scopes og identitetsgarantier, 18+-kravet, Supabase-integrasjon
 Bygg registrering kun med Vipps, låst navn, Vipps-krav på enhver ny enhet også ved synkronisert passkey, og senere passkey-innlogging. Ingen ordinær e-postkode eller passord-backdoor. Forvalterpasskeys følger fortsatt ADR-0011.
 
 ### WP-92 — Migrering av pilotkontoer
-**Krav:** PS-USR-019; ADR-0010
+**Krav:** PS-USR-019
 
-Koble eksisterende konto og Vipps med to bevis, bevar interne bruker-ID-er, venner, miljøer, ting, lån, historikk og E2EE. Test kontokollisjoner, avbrutt migrering, mistede enheter og recovery.
+Koble eksisterende konto og Vipps med to bevis, bevar interne bruker-ID-er, venner, miljøer, ting, lån, historikk og private samtaler. Test kontokollisjoner, avbrutt migrering, mistede enheter og recovery.
 
 ### WP-93 — Medlemskap og betalingsbasert lånerett
 **Krav:** PS-PAY-001–006; OD-0058
@@ -259,4 +259,4 @@ Gratis medlemskap/utlån og 30 kr/mnd. for nye låneforespørsler. Serverhåndhe
 ### WP-94 — Kontrollert innføring
 **Krav:** PS-USR-016–019; PS-PAY-001–006
 
-Negative sikkerhetstester av falsk innlogging, synkronisert passkey på ukjent enhet, navneendring, feil kontokobling, falske betalinger og lånerett. Reell mobil-/nettbrett-/PC-test og E2EE-kontroll. Aktiver ordinær registrering og betaling separat først når kvalitetsporten er oppfylt.
+Negative sikkerhetstester av falsk innlogging, synkronisert passkey på ukjent enhet, navneendring, feil kontokobling, falske betalinger og lånerett. Reell mobil-/nettbrett-/PC-test. Aktiver ordinær registrering og betaling separat først når kvalitetsporten er oppfylt.

@@ -8,7 +8,7 @@ Data skal klassifiseres minst som:
 - aktive kontodata
 - delte domene-/avtaledata
 - kontekstbegrenset miljødata
-- privat E2EE-ciphertext
+- private samtaler og meldinger
 - saks-/modereringdata
 - sikkerhets-/revisjonsdata
 - avledet cache/søkeindeks

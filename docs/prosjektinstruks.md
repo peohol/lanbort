@@ -44,8 +44,8 @@ Agentene gjør alt teknisk arbeid selv og tar de tekniske valgene ([CLAUDE.md](.
 
 - ta en åpen produktbeslutning (`OD-*`) eller endre en vedtatt produktbeslutning, et sikkerhetskrav eller pilottestkravene
 - slå sammen en design-PR (nye eller endrede prototyper i `design/`) eller en PR Peder har sagt skal holdes åpen
-- endre sikkerhetsmodellen (blant annet autorisasjon, innlogging og identitet, E2EE), svekke et sikkerhetstiltak, eller endre kvalitetsportene ([quality-gates.md](implementation/quality-gates.md)) og unntakene fra dem; feilrettinger innenfor gjeldende modell er vanlig arbeid
-- slå på en sperret funksjon i produksjon (som `CHAT_ENABLED`, `PILOT_ENABLED`, `PLATFORM_STEWARDS_ENABLED`), legge til pilotdeltakere eller åpne for nye brukergrupper
+- endre sikkerhetsmodellen (blant annet autorisasjon, innlogging og identitet, tilgangen til private samtaler), svekke et sikkerhetstiltak, eller endre kvalitetsportene ([quality-gates.md](implementation/quality-gates.md)) og unntakene fra dem; feilrettinger innenfor gjeldende modell er vanlig arbeid
+- slå på en sperret funksjon i produksjon (som `PILOT_ENABLED` og `PLATFORM_STEWARDS_ENABLED`), legge til pilotdeltakere eller åpne for nye brukergrupper
 - destruktive migrasjoner, sletting av produksjonsdata, prosjekter eller infrastruktur, force-push av delte grener og andre destruktive operasjoner
 - bytte, rotere eller trekke tilbake nøkler og hemmeligheter
 - offentliggjøre noe som ikke allerede er offentlig

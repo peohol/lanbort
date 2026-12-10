@@ -7,7 +7,6 @@
 Ansvar:
 - presentasjon og lokale UX-tilstander
 - skjema-/draftbevaring ved nettverksfeil
-- lokal kryptering/dekryptering av E2EE-chat
 - tilgjengelighetssemantikk
 - aldri beslutte autorisasjon eller endelig domenestatus alene
 
@@ -43,14 +42,13 @@ Ansvar:
 - append-only relevante hendelser
 - transaksjonell outbox
 
-## E2EE-meldingskomponent
+## Privat meldingskomponent
 
-Ansvar:
-- samtale-/deltakeridentifikasjon
-- lagring og levering av kryptert meldingsinnhold
-- klientnøklenes nødvendige offentlige materiale
-- krypterte private vedlegg
-- ingen kobling som gir administrator generell lesetilgang
+Ansvar ([ADR-0012](decisions/ADR-0012-serverbasert-privat-chat.md)):
+- samtaler, deltakere og meldinger, med tilgang bare for deltakerne
+- hvem som kan starte og skrive, ut fra relasjon, blokkering og lånets tilstand
+- personlig skjuling, demping og hvor langt hver deltaker har lest
+- ingen kobling som gir administrator eller forvalter lesetilgang
 
 ## Saks-/administrasjonskomponent
 
@@ -84,9 +82,8 @@ Indeksen er aldri sannhetskilde for rettigheter eller faktisk ledighet.
 Separate tilgangsmønstre:
 - vanlige objektbilder
 - administrative saksvedlegg
-- klientkrypterte private chatvedlegg
 
-De tre må ikke dele en «offentlig URL betyr adgang»-modell.
+De må ikke dele en «offentlig URL betyr adgang»-modell.
 
 ## Jobbkø/scheduler
 

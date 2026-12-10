@@ -36,6 +36,9 @@ Medeierskap gir objektrettigheter, men ikke automatisk tilgang til låntakeriden
 ### Eksisterende lån
 Ved bortfalt vennskap/medlemskap kan loan-policy gi snever fortsatt tilgang til akkurat lånet uten å reaktivere profil-/miljøtilgang.
 
+### Privat chat
+Bare samtalens deltakere kan lese og skrive, også for meldingshistorikk hentet side for side; ingen rolle, heller ikke miljøadministrator eller plattformforvalter, gir tilgang. Alle andre får samme svar som for en samtale som ikke finnes. Skriving krever i tillegg at samtalen er åpen: blokkering eller en inaktiv deltaker stenger vanlig chat, mens lånelogistikk-kanalen følger lånets tilstand ([ADR-0012](decisions/ADR-0012-serverbasert-privat-chat.md)).
+
 ### Habilitet
 Saksbehandlerpolicy må eksplisitt avvise aktør som er part, rapportert eller ellers inhabil, selv om aktøren har administrator-/plattformrolle.
 
@@ -62,7 +65,6 @@ Pilotens innlogging med e-postkode videreføres uendret. For ordinær drift er V
 - Vipps-identiteten valideres på serveren og kobles til en leverandørspesifikk bruker-ID, aldri bare navn eller e-post. Det verifiserte navnet er ikke brukerredigerbart.
 - Godkjent innloggingsenhet er en egen, serverstyrt og tilbakekallbar tillitsstatus. At en passkey er sky-synkronisert til en annen enhet, kan ikke omgå Vipps. Nettleserfingeravtrykk alene er ikke tilstrekkelig.
 - Lokal biometri eller PIN kan låse opp passkey, men er ikke alene en serverautentisering.
-- Vipps og ordinære passkeys gir ingen automatisk adgang til private E2EE-nøkler. Chatenhetene følger [ADR-0010](decisions/ADR-0010-e2ee-protokoll-enheter-og-recovery.md).
 - Plattformforvalternes separate og ferske WebAuthn-bekreftelse følger fortsatt [ADR-0011](decisions/ADR-0011-webauthn-for-plattformforvaltere.md). Vipps eller en vanlig bruker-passkey gir ikke denne myndigheten.
 - Ingen ordinær fallback via e-postkode, passord eller support etter overgangen. Manglende bevis fører til avslag.
 

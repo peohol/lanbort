@@ -1,6 +1,6 @@
 /**
  * The closed pilot's test catalogue (docs/implementation/pilot-testplan.md):
- * the one authoritative list of the 98 manual test points (in
+ * the one authoritative list of the manual test points (in
  * `pilot-cases.ts`), their areas and the pilot's phases. The pilot surface reads it, and the tables in
  * `pilot-testmatrise.md` and `pilot-testplan.md` are generated from it
  * (`pnpm pilot:docs`); a test fails when they differ.
@@ -14,7 +14,7 @@
  */
 
 /** The catalogue's version, as stated in the matrix. */
-export const pilotCatalogueVersion = "1.1";
+export const pilotCatalogueVersion = "1.2";
 
 /**
  * B (basis) must pass before the normal pilot; O (ordinær) is ordinary use
@@ -91,7 +91,7 @@ export const pilotPhases: readonly PilotPhase[] = [
     name: "Kontrollerte avvik",
     when: "Dag 21–28",
     tasks:
-      "Dobbelbooking, kansellering, endrede vilkår, blokkering, returtvist, skade som testdata, lokalt moderering, medeierskap, kontosletting, chat-enheter, miljøavvikling",
+      "Dobbelbooking, kansellering, endrede vilkår, blokkering, returtvist, skade som testdata, lokalt moderering, medeierskap, kontosletting, personvern i chat, miljøavvikling",
     gate: "Alle utvidede scenarioer er testet eller unntaket er begrunnet",
   },
   {
@@ -311,6 +311,13 @@ export { pilotCases } from "./pilot-cases";
 /** The area a test belongs to, from its id. */
 export const pilotAreaOf = (testId: string) =>
   pilotAreas.find((area) => testId.startsWith(area.code));
+
+/**
+ * Ids of tests that were dropped, kept so they are never given to a new
+ * test: K12 (recovery key and reset of the end-to-end encrypted chat,
+ * dropped with the encryption, ADR-0012).
+ */
+export const pilotRetiredTestIds: readonly string[] = ["K12"];
 
 /** A test id as the catalogue writes them: an area letter and two digits. */
 export const pilotTestIdPattern = /^[AMTLKRDS][0-9]{2}$/;

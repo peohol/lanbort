@@ -50,7 +50,7 @@ Starter brukeren i et miljø, er dette miljøet forhåndsvalgt, men objektet opp
 
 Objekt → velg ønsket periode/start → eventuelt skriv en kort melding → gjennomgå → send. UI skal ikke be om samme tidsinformasjon både som intervall og varighet.
 
-Meldingen er valgfri og vises i forespørselen for begge parter, ikke i Samtaler. Feltet forklarer kort at den er synlig for den andre parten og ikke er ende-til-ende-kryptert, og at videre samtale skjer i privat chat (PS-LOAN-004).
+Meldingen er valgfri og vises i forespørselen for begge parter, ikke i Samtaler. Feltet forklarer kort at den er synlig for den andre parten, og at videre samtale skjer i privat chat (PS-LOAN-004).
 
 Etter sending går brukeren direkte til lånedetaljen med tydelig status «Venter på svar fra …».
 

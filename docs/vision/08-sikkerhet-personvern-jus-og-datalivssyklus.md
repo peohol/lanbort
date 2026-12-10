@@ -29,7 +29,7 @@ Alle brukere skal være minst 18 år og ha et virkelig navn knyttet til sin kont
 
 **Ordinær drift:** Bare Vipps Logg inn kan opprette kontoer, og Vipps kreves igjen ved første innlogging på en ny enhet. Godkjente enheter kan deretter bruke passkey/WebAuthn med lokal biometri eller PIN. Et synkronisert passkey alene gir ikke adgang på en ukjent enhet. Fullt navn hentes og oppdateres gjennom Vipps, ikke manuelt. Alle ordinære profiler følger samme verifiseringsregel uten egne merker.
 
-Lånbort skal lagre minst mulig persondata; en stabil Vipps-spesifikk konto-ID foretrekkes fremfor fødselsnummer. Vipps Logg inn er ikke i seg selv en formell elektronisk ID og garanterer ikke at en bruker opptrer redelig. Før lansering må alderskontroll, personvern, tilgjengelighet og situasjoner der noen ikke kan bruke Vipps utredes, uten å åpne en alternativ registreringsmetode. Pilotkontoer skal kobles kontrollert og uten tap av kryptert historikk. Se [målmodellen](../implementation/vipps-identitet-og-abonnement.md).
+Lånbort skal lagre minst mulig persondata; en stabil Vipps-spesifikk konto-ID foretrekkes fremfor fødselsnummer. Vipps Logg inn er ikke i seg selv en formell elektronisk ID og garanterer ikke at en bruker opptrer redelig. Før lansering må alderskontroll, personvern, tilgjengelighet og situasjoner der noen ikke kan bruke Vipps utredes, uten å åpne en alternativ registreringsmetode. Pilotkontoer skal kobles kontrollert og uten tap av historikk. Se [målmodellen](../implementation/vipps-identitet-og-abonnement.md).
 
 ## Tilgang skal følge kontekst
 
@@ -69,13 +69,13 @@ Miljøet kan ha en intern teknisk adresse i nettapplikasjonen, men denne skal ik
 
 ## Privat kommunikasjon
 
-Vanlig privat chat mellom to brukere skal som produktmål være ende-til-ende-kryptert.
+Vanlig privat chat mellom to brukere er privat for deltakerne, slik man kjenner det fra andre markedsplasser med meldingsfunksjon. Bare deltakerne har tilgang i appen, meldingene lagres kryptert hos Lånbort, og ingen i Lånbort leser dem i vanlig drift. Ende-til-ende-kryptering var et tidligere produktmål, men ble avviklet 10. desember 2026 fordi den ga mer kompleksitet og friksjon enn formålet og risikobildet tilsier ([ADR-0012](../architecture/decisions/ADR-0012-serverbasert-privat-chat.md)).
 
-Det samme gjelder privat fritekst og vedlegg i samtalen rundt et konkret lån mellom utlåner og låntaker.
+Det samme gjelder privat fritekst i samtalen rundt et konkret lån mellom utlåner og låntaker.
 
 Strukturerte lånehendelser, som forespørsler, godkjenninger, avtalte perioder, statusendringer og returbekreftelser, er derimot systemdata som Lånbort må kunne behandle for at lånefunksjonen skal virke.
 
-Kommunikasjon som uttrykkelig sendes til en administrativ funksjon, som innmeldingssaker, administratorkontakt, meklingssaker, rapporter og kommunikasjon med plattformforvalter, må kunne leses av de autoriserte personene som behandler saken. Slike flater skal ha streng tilgangskontroll og sterk konfidensialitet, men er ikke klassisk ende-til-ende-kryptert bare mellom to private brukere.
+Kommunikasjon som uttrykkelig sendes til en administrativ funksjon, som innmeldingssaker, administratorkontakt, meklingssaker, rapporter og kommunikasjon med plattformforvalter, må kunne leses av de autoriserte personene som behandler saken. Slike flater skal ha streng tilgangskontroll og sterk konfidensialitet, men er ikke private samtaler mellom to brukere.
 
 En miljøadministrator skal **ikke** få automatisk tilgang til privat lånechat dersom det oppstår en konflikt. Partene må selv sende inn den informasjonen eller dokumentasjonen de ønsker at administratoren skal vurdere.
 

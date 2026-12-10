@@ -54,8 +54,8 @@ describe("the pilot overview's filters", () => {
     expect(grouped).toHaveLength(6);
     expect(grouped[0]!.phase.name).toBe("Klargjøring");
     expect(grouped[5]!.total).toBe(0);
-    expect(ids).toHaveLength(98);
-    expect(new Set(ids).size).toBe(98);
+    expect(ids).toHaveLength(pilotCases.length);
+    expect(new Set(ids).size).toBe(pilotCases.length);
     expect(grouped[0]!.areas[0]!.area.name).toBe(
       "Konto, innlogging og vennskap",
     );

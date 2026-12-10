@@ -89,7 +89,7 @@ Den transaksjonelle kjernen skal bruke **PostgreSQL eller tilsvarende relasjonel
 - **Publisering i miljø:** environment_publications
 - **Faktisk lånereservasjon:** loan_reservations / godkjent loan
 - **Avtalehistorikk:** loan_agreement_snapshot + loan_events
-- **Privat chatinnhold:** klientenes dekrypterbare ciphertext; serveren har ingen klartekst-sannhet
+- **Privat chatinnhold:** chat_messages, lest bare av samtalens deltakere (ADR-0012)
 - **Saksinnhold:** case data
 - **Synlig tillitsgrunnlag:** publiserte, gyldige review-data; aggregater er avledet
 - **Søk:** aldri sannhetskilde; kun avledet indeks

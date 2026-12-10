@@ -1,6 +1,6 @@
 # Implementeringsplan
 
-> **Status (15. oktober 2026):** Første implementeringsplan basert på validert produktspesifikasjon v0.1, UX-modell v0.1 og systemarkitektur v0.1. Fase 0–7 er levert, sammen med brukerflaten (Fase 8 i [arbeidspakkene](work-packages.md#fase-8)). Privat chat er på for de inviterte i den lukkede piloten (OD-0056). Plattformforvaltning er bygget, men står av i produksjon til sin port. Hvor hver kvalitetsport står, står i [kvalitetsportene](quality-gates.md#status-15-oktober-2026).
+> **Status (15. oktober 2026):** Første implementeringsplan basert på validert produktspesifikasjon v0.1, UX-modell v0.1 og systemarkitektur v0.1. Fase 0–7 er levert, sammen med brukerflaten (Fase 8 i [arbeidspakkene](work-packages.md#fase-8)). Privat chat bygges om fra ende-til-ende-kryptert til en vanlig, privat meldingstjeneste ([ADR-0012](../architecture/decisions/ADR-0012-serverbasert-privat-chat.md), #254). Plattformforvaltning er bygget, men står av i produksjon til sin port. Hvor hver kvalitetsport står, står i [kvalitetsportene](quality-gates.md#status-15-oktober-2026).
 
 ## Lukket pilot
 
@@ -121,12 +121,12 @@ Mål: brukerne får nødvendig kommunikasjon uten å blande privat chat med syst
 Leveranser:
 - varslingssenter og leveringsworker
 - e-post for pilotkritiske hendelser
-- E2EE privat chat etter ADR-0010
+- privat chat, bare for deltakerne (ADR-0012; opprinnelig ende-til-ende-kryptert etter ADR-0010)
 - smal lånelogistikk ved blokkering
 - administrative samtaler og saksmodell
 - eksplisitt innsending av privat meldingsinnhold som saksdokumentasjon
 
-**Status:** Levert. Privat chat er på i den lukkede piloten med et bevisst unntak fra Port C (OD-0056, [risikovurderingen](chat-pilot-risikovurdering.md)); den uavhengige gjennomgangen står igjen før bred lansering.
+**Status:** Levert. Ende-til-ende-krypteringen av privat chat avvikles og chatten bygges om til en vanlig, serverbasert meldingstjeneste i #254 ([ADR-0012](../architecture/decisions/ADR-0012-serverbasert-privat-chat.md), [risikovurderingen](chat-pilot-risikovurdering.md)).
 
 ### Fase 5 — Tillit, moderering og livssyklus
 Mål: et gjennomført eller avvikende lån kan etterbehandles uten å gjøre plattformen til domstol.

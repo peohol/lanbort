@@ -20,7 +20,7 @@ Brukeren skal være minst 18 år og identifiseres med sitt virkelige navn.
 
 På en allerede godkjent enhet skal passkey/WebAuthn kunne brukes ved senere innlogging, med lokal biometri/PIN når støttet. Synkronisering av passkeys til nye enheter skal *ikke* erstatte deres første Vipps-innlogging. Kontoen og privat chats kryptografiske enheter må håndteres som forskjellige tillitsnivåer.
 
-Pilotkontoer kobles til Vipps før ordinær bruk med bevis for kontroll over både pilotkontoen og Vipps-identiteten. Venner, miljøer, lån, objekter, historikk og E2EE-data skal bevares. Sammenfallende navn eller e-post gir aldri automatisk kontokobling.
+Pilotkontoer kobles til Vipps før ordinær bruk med bevis for kontroll over både pilotkontoen og Vipps-identiteten. Venner, miljøer, lån, objekter, historikk og private samtaler skal bevares. Sammenfallende navn eller e-post gir aldri automatisk kontokobling.
 
 Vipps bekrefter personopplysninger, men Vipps Logg inn er ikke en formell elektronisk ID eller et bevis på at noen er pålitelige. Se [overgangsplanen](../implementation/vipps-identitet-og-abonnement.md).
 

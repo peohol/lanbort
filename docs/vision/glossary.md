@@ -144,9 +144,9 @@ En personlig handling som skjuler eller fjerner en chat fra brukerens egen samta
 
 Dette er ikke det samme som permanent sletting og skal ikke omtales som «slett chat» i brukergrensesnittet.
 
-## Ende-til-ende-kryptert privat chat
+## Privat chat
 
-Privat fritekst og private vedlegg mellom to brukere som bare skal kunne leses av deltakerne. Dette omfatter også privat samtale rundt et konkret lån.
+Privat fritekst mellom to brukere som bare deltakerne har tilgang til i appen. Meldingene lagres kryptert hos Lånbort, men er ikke ende-til-ende-kryptert (avviklet 10. desember 2026, ADR-0012). Dette omfatter også privat samtale rundt et konkret lån.
 
 Strukturerte lånehendelser er systemdata og faller ikke inn under dette begrepet.
 

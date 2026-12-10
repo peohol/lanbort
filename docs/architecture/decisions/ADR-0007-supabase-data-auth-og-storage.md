@@ -41,7 +41,7 @@ RLS brukes som **forsvar i dybden**, ikke som erstatning for backend-policyen. A
 
 Buckets er private som standard. Tilgang gis via servervalidert nedlasting/opplasting eller kortlivede signerte URL-er.
 
-Ordinære objektbilder, administrative saksvedlegg og E2EE-chatvedlegg skal behandles som separate tilgangsdomener. E2EE-vedlegg lagres kun som ciphertext.
+Ordinære objektbilder og administrative saksvedlegg skal behandles som separate tilgangsdomener. (E2EE-chatvedlegg bortfalt med [ADR-0012](ADR-0012-serverbasert-privat-chat.md); chatten har ingen vedlegg, og tilgangsregelen hvis de kommer, står der.)
 
 ### Miljøer
 
