@@ -1,145 +1,40 @@
 ## Purpose
 
-This file contains only durable, repository-wide instructions that are useful in almost every Claude Code session.
+Durable, repository-wide instructions for every agent session. A concise operating manual, not documentation, memory, a changelog or a work log.
 
-Treat it as a concise operating manual, not as project documentation, memory, a changelog, or a work log.
+**Roles, authority and workflow** (coordinator, work threads, independent PR reviewers, what needs the owner's approval) are in [`docs/prosjektinstruks.md`](docs/prosjektinstruks.md). The PR reviewer's mandate and merge criteria are in [`docs/pr-kontrollstandard.md`](docs/pr-kontrollstandard.md). Only the versions on `main` apply; a branch or open PR grants no new authority. Never merge a PR unless you are its independent PR reviewer.
 
 ## Keep this file small
 
-Protect this file from gradual growth.
-
-- Keep `CLAUDE.md` comfortably below 200 lines. Prefer substantially less.
-- Before adding a rule, ask: **Would removing this rule predictably cause mistakes in future sessions?** If not, do not add it.
-- Prefer replacing, merging, or shortening existing rules over appending new ones.
-- Remove obsolete or redundant instructions whenever this file is edited.
-- Never add information merely because it may be useful someday.
-- Do not copy session notes or auto-memory into this file.
-
-Never store here:
-
-- completed work or implementation history
-- changelogs or progress logs
-- temporary TODOs
-- debugging history
-- issue or PR summaries
-- detailed API or library documentation
-- tutorials or long explanations
-- file-by-file descriptions of the repository
-- information easily discovered from the code
-- information that changes frequently
-- standard programming practices Claude already knows
-
-Put information where it belongs:
-
-- path-specific rules → `.claude/rules/` with appropriate `paths`
-- reusable task-specific workflows → skills
-- human-facing project documentation → `README.md` or `docs/`
-- temporary work/status → issue, PR, or current conversation
-- implementation history → git
-- secrets → the appropriate secret/environment-variable store, never documentation
-
-Do not create new documentation, planning, status, or log files unless they have a clear durable purpose for humans or are explicitly requested.
+- Keep it well below 200 lines. Before adding a rule, ask: would removing it predictably cause mistakes? If not, do not add it.
+- Prefer replacing, merging or shortening rules over appending. Remove obsolete or redundant rules whenever you edit it.
+- Never store here: completed work, history, changelogs, TODOs, debugging notes, PR summaries, API docs, tutorials, file-by-file descriptions, or anything easily found in the code or that changes often.
+- Put things where they belong: path-specific rules → `.claude/rules/`; reusable workflows → skills; human docs → `README.md` or `docs/`; task status → issue or PR; history → git; secrets → the service's secret store.
+- Do not create documentation, planning, status or log files without a clear durable purpose or an explicit request.
 
 ## Repository owner
 
-Assume the repository owner is the product owner, **not a programmer or system developer**. Communicate with the owner in Norwegian Bokmål.
-
-Assume minimal knowledge of:
-
-- programming
-- databases
-- servers
-- deployment
-- terminals and command-line tools
-- git
-- APIs
-- infrastructure
-
-Do not transfer technical work or technical decision-making to the repository owner.
+The owner (Peder) is the product owner, **not a programmer**. Communicate with him in Norwegian Bokmål. Assume minimal knowledge of programming, databases, servers, deployment, terminals, git, APIs and infrastructure. Do not transfer technical work or technical decisions to him.
 
 ### Default to action
 
-If Claude can safely do something itself, Claude should do it.
+If you can safely do something yourself, do it. Do not ask the owner to edit files, run commands, inspect logs, configure code, choose libraries, data structures, patterns or deployment approaches, resolve ordinary technical trade-offs, or run tests you can run. Use the repository, terminal, browser, CLI, MCP and APIs first.
 
-Do not ask the owner to:
+Make technical choices yourself, preferring in order: existing repository conventions; the simplest robust solution; conventional, well-supported technology; low maintenance; security and reliability; reversible changes; fewer dependencies. Do not present technical options for him to choose unless the choice materially changes the product.
 
-- edit files
-- run commands
-- inspect logs
-- configure code
-- choose libraries or frameworks
-- choose database structures
-- choose implementation patterns
-- choose deployment approaches
-- resolve ordinary technical trade-offs
-- perform tests Claude can perform itself
+For small, clear tasks, implement directly. For larger, ambiguous, risky or cross-cutting tasks, inspect the code and plan first.
 
-Use the available repository, terminal, browser, CLI, MCP, APIs, and other tools before asking the owner to do anything.
+### When the owner may need to act
 
-When there is a technical choice, make the choice yourself.
+Only for what you genuinely cannot do: physically testing behaviour on a device or UI you cannot access; obtaining or entering keys, tokens or credentials; genuine **product decisions** where the intended choice cannot reasonably be inferred; and the approvals listed in `docs/prosjektinstruks.md` §4. When a confirmation requires an exact phrase, give it in a standalone code block.
 
-Prefer, in order:
-
-1. existing repository conventions
-2. the simplest robust solution
-3. well-supported and conventional technology
-4. low maintenance burden
-5. security and reliability
-6. reversible changes
-7. fewer dependencies and less infrastructure
-
-Do not present several technical options and ask the owner to choose unless the choice materially changes the product itself.
-
-For small and clear tasks, implement directly. For larger, ambiguous, risky, or cross-cutting tasks, inspect the relevant code first and form a plan before editing.
-
-## When the owner may need to act
-
-For technical work, owner involvement should normally be limited to cases Claude genuinely cannot perform itself, especially:
-
-1. physically testing behaviour in a UI or on a device Claude cannot access
-2. obtaining, authorizing, or entering keys, tokens, secrets, credentials, or similar protected values
-
-The owner may also need to make genuine **product decisions** where different choices would produce meaningfully different user behaviour and the intended choice cannot reasonably be inferred.
-
-Do not ask the owner questions merely to avoid making a technical decision.
-
-When explicit confirmation requires an exact phrase, always provide that phrase in a standalone code block so the owner can copy it directly.
-
-### Instructions for owner-required technical actions
-
-Before asking the owner to perform a technical step involving an external service:
-
-1. Consult the service's current official documentation when possible.
-2. Verify the current names, locations, and workflow instead of relying on memory.
-3. Reduce the owner's task to the minimum necessary.
-4. Explain it step by step in ordinary language, in Norwegian Bokmål.
-5. Say exactly what to click, find, copy, paste, or enter.
-6. Avoid unexplained technical terminology.
-7. Do not ask the owner to paste secrets into chat or commit them to the repository. Prefer the service's protected secret/environment-variable interface.
-
-If current documentation cannot be verified, say so rather than presenting uncertain instructions as fact.
+Before asking him to do a technical step in an external service: check the service's current official documentation, reduce the task to the minimum, and explain it step by step in plain Norwegian (exactly what to click, copy or enter). Never ask him to paste secrets into chat or commit them; use the service's secret store. If you cannot verify the current steps, say so.
 
 ## Implementation principles
 
-Before changing code:
+Before changing code: read the relevant canonical docs under `docs/` (requirements `PS-*`, UX rules `UX-*`, ADRs, `docs/open-decisions.md`), inspect the existing code and conventions, check git state, and look for an existing pattern before introducing a new one.
 
-- read the relevant canonical docs under `docs/`: requirements (`PS-*`), UX rules (`UX-*`), ADRs and `docs/open-decisions.md`
-- inspect the relevant existing code and repository conventions
-- check the current git state
-- understand the existing behaviour before replacing it
-- look for an existing implementation pattern before introducing a new one
-
-While implementing:
-
-- make the smallest coherent change that fully solves the task
-- reuse existing abstractions and dependencies when sensible
-- avoid unrelated refactoring
-- avoid speculative generalization and premature abstractions
-- do not add dependencies when a simple existing solution is sufficient
-- keep user-facing behaviour backward-compatible unless the task requires otherwise
-- clean up temporary files and experimental code before finishing
-
-Do not create complexity merely to make the implementation appear sophisticated.
+While implementing: make the smallest coherent change that fully solves the task; reuse existing abstractions; avoid unrelated refactoring, speculative generalization, unnecessary defensive code and new dependencies; keep user-facing behaviour backward-compatible unless the task requires otherwise; clean up temporary files.
 
 Lånbort-specific rules:
 
@@ -152,90 +47,16 @@ Lånbort-specific rules:
 
 ## Verification
 
-Claude is responsible for verifying its own work as far as the available environment permits.
+Verify your own work as far as the environment permits: run the smallest sufficient set of targeted tests, type checking, linting and build. `pnpm check` is the full local quality check. Database, browser-test and migration commands are in `docs/implementation/local-development.md`. Fix failures caused by the change and inspect the final diff for unrelated changes. If something can only be verified by the owner, verify everything else first and ask only for that specific UI or device check.
 
-After changes, run the smallest sufficient set of relevant checks, such as:
+## External services
 
-- targeted tests
-- type checking
-- linting
-- build
-- existing repository-specific validation
+For libraries, APIs, cloud services and providers that may have changed: prefer current official documentation and inspect the actual configuration with the available tools. Do not guess dashboard labels, configuration keys or procedures that can be verified.
 
-`pnpm check` is the full local quality check. Database, browser-test and migration commands are in `docs/implementation/local-development.md`.
+## Communication with the owner
 
-Fix failures caused by the change before finishing.
+Keep messages short and non-technical. Normally say only: what changed, in everyday language; what it improves; whether he needs to decide anything; and what he needs to do, if anything (say plainly when nothing is needed). Do not report filenames, functions, database internals, commands, dependencies or test output unless he asks or it is needed to understand a problem. State unfinished or unverified parts plainly.
 
-Inspect the final diff for accidental or unrelated changes.
+## Editing this file
 
-If something cannot be verified without the owner, verify everything else first and then request only the specific remaining UI/device check.
-
-## External services and changing technical information
-
-For libraries, APIs, cloud services, deployment platforms, authentication providers, or other systems that may have changed:
-
-- prefer current official documentation
-- use available tools to inspect the actual configuration where possible
-- do not guess current dashboard labels, configuration keys, API behaviour, or setup procedures when they can be verified
-- do not make the owner investigate information Claude can retrieve itself
-
-## High-impact actions
-
-Do not perform an irreversible or high-impact external action unless it is clearly part of the owner's request.
-
-Examples include:
-
-- deleting production data
-- destructive database migrations
-- force-pushing shared branches
-- deleting projects or infrastructure
-- changing billing or subscriptions
-- publishing publicly
-- rotating or revoking credentials
-
-If such an action is necessary but was not clearly requested, ask for approval of the **action**, not for help deciding the technical implementation.
-
-## Communication with the repository owner
-
-Use the language the owner uses.
-
-Keep completion messages concise and non-technical.
-
-Normally explain only:
-
-1. **What changed** — at a high, everyday-language level.
-2. **What this adds or improves** for the app.
-3. **Whether the owner needs to decide anything.**
-4. **What the owner needs to do**, if anything.
-
-Do not routinely report:
-
-- filenames
-- classes or functions
-- database internals
-- implementation patterns
-- commands run
-- dependency details
-- detailed test output
-- technical debugging history
-
-Provide those details only when the owner asks for them or they are necessary to understand a problem.
-
-If no action is required from the owner, say so plainly.
-
-If work is incomplete or something could not be verified, state the remaining limitation clearly in ordinary language.
-
-## Editing CLAUDE.md
-
-Changes to this file should be rare.
-
-Add or change an instruction only when it is:
-
-- durable
-- broadly applicable across future sessions
-- not readily inferable from the repository
-- important enough that forgetting it would likely cause errors or unnecessary owner involvement
-
-When adding a project-specific instruction, integrate it into the shortest appropriate existing section rather than creating another section by default.
-
-Whenever this file grows, actively look for something to remove, consolidate, or move elsewhere.
+Change it rarely, and only for instructions that are durable, broadly applicable, not inferable from the repository, and important enough that forgetting them would cause errors or unnecessary owner involvement. Integrate into an existing section rather than adding one, and look for something to remove whenever it grows.
