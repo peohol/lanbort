@@ -8,3 +8,4 @@ export * from "./bindings";
 export * from "./lifecycle";
 export * from "./deletion";
 export * from "./duplicates";
+export * from "./devices";

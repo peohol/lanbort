@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { currentChatNotice } from "@lanbort/contracts";
+import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { UserActor } from "../actor";
 import {
@@ -42,7 +43,10 @@ import {
 import { testUserActor } from "../testing/actors";
 import { testChatAccount, testChatDevice } from "../testing/chat";
 import { acquaint } from "../testing/acquaintance";
-import { connectTestDatabase } from "../testing/database";
+import {
+  connectAdminTestDatabase,
+  connectTestDatabase,
+} from "../testing/database";
 import { registerTestUser } from "../testing/identities";
 import { loanTestKit } from "../testing/loans";
 import {
@@ -64,7 +68,9 @@ const linkCommitment = Buffer.alloc(32, 7).toString("base64");
  * interest, representatives and privileged platform access.
  */
 const db = connectTestDatabase();
-afterAll(() => db.destroy());
+// Auth's sessions are out of the server role's reach.
+const authDb = connectAdminTestDatabase();
+afterAll(() => Promise.all([db.destroy(), authDb.destroy()]));
 vi.setConfig({ testTimeout: 60_000 });
 
 // No scheduled job runs here, and the clock starts beyond where the files
@@ -110,7 +116,25 @@ const resourceKeys = new Set([
   "archiveId",
   "channelId",
   "pictureId",
+  "sessionId",
 ]);
+
+/** Another sign-in of `actor`'s, on another device, as the provider holds it. */
+async function signedInElsewhere(actor: UserActor) {
+  const { subject } = await db
+    .selectFrom("app.auth_identities")
+    .select("subject")
+    .where("user_id", "=", actor.userId)
+    .executeTakeFirstOrThrow();
+  const sessionId = randomUUID();
+  await sql`insert into auth.users (id) values (${subject}::uuid)`.execute(
+    authDb,
+  );
+  await sql`insert into auth.sessions (id, user_id) values (${sessionId}::uuid, ${subject}::uuid)`.execute(
+    authDb,
+  );
+  return sessionId;
+}
 
 /** The probes ask the images' read policies; their files are never read. */
 const noFiles = {
@@ -296,6 +320,7 @@ async function hiddenWorld() {
       chatDeviceId: chatDevice.deviceId,
       archiveId,
       channelId,
+      sessionId: await signedInElsewhere(admin),
       notificationId: randomUUID(),
       userId: other.userId,
     },
@@ -878,6 +903,9 @@ const probes: Record<string, (ids: WorldIds) => object> = {
     backup: Buffer.alloc(32).toString("base64"),
     replaces: Buffer.alloc(32).toString("base64"),
   }),
+
+  // Signed-in devices
+  "account.sign_out_device": (ids) => ({ sessionId: ids.sessionId }),
 
   // Notifications
   "notification.read": (ids) => ({ notificationId: ids.notificationId }),

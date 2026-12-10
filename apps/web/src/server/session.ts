@@ -25,7 +25,7 @@ const getPageActor = cache(async (): Promise<UserActor | null> => {
   const store = await cookies();
   const auth = runtime.auth(
     { getAll: () => store.getAll(), setAll: () => {} },
-    { secureCookies: false },
+    { secureCookies: false, userAgent: (await headers()).get("user-agent") },
   );
   const identity = await auth.currentIdentity();
 

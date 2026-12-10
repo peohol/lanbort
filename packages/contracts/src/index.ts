@@ -21,6 +21,7 @@ export * from "./cases";
 export * from "./trust";
 export * from "./moderation";
 export * from "./search";
+export * from "./devices";
 export * from "./chat";
 export * from "./interventions";
 export * from "./pilot-catalogue";

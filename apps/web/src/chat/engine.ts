@@ -62,7 +62,7 @@ import {
   wipe,
 } from "@lanbort/e2ee";
 import { ChatApiError, chatApi } from "./api";
-import { describeThisDevice } from "./device-detection";
+import { describeThisDevice } from "@/devices/device-detection";
 import { fromBase64, fromUtf8, toBase64, utf8 } from "./bytes";
 import {
   type ConversationHistory,

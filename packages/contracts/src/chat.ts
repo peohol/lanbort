@@ -1,4 +1,15 @@
 import { z } from "zod";
+import {
+  type DeviceBrowser,
+  type DeviceDescription,
+  type DeviceKind,
+  type DeviceSystem,
+  deviceBrowsers,
+  deviceDescriptionSchema,
+  deviceKindSchema,
+  deviceKinds,
+  deviceSystems,
+} from "./devices";
 import { singleLine } from "./environment";
 import { personLinkShape } from "./social";
 
@@ -133,39 +144,16 @@ export const chatPositionSchema = z.string().regex(/^[1-9]\d{0,18}$/);
 // What a device is, for people to recognise it
 
 /**
- * What a device says about itself: what kind of device, which system and
- * which browser, each null when it cannot tell. Only for people to know
- * their devices apart; nothing ever trusts it (ADR-0010 §7). A fixed set of
- * values, so a device waiting to be linked cannot put its own words in
- * front of the person who approves it.
+ * What a device says about itself (`deviceDescriptionSchema`). Only for
+ * people to know their devices apart; nothing ever trusts it (ADR-0010 §7),
+ * so a device waiting to be linked cannot put its own words in front of
+ * the person who approves it.
  */
-export const chatDeviceKinds = ["mobile", "tablet", "computer"] as const;
-export const chatDeviceSystems = [
-  "windows",
-  "macos",
-  "ios",
-  "ipados",
-  "android",
-  "chromeos",
-  "linux",
-] as const;
-export const chatDeviceBrowsers = [
-  "chrome",
-  "edge",
-  "firefox",
-  "safari",
-  "opera",
-  "samsung",
-  "brave",
-] as const;
-
-export const chatDeviceKindSchema = z.enum(chatDeviceKinds);
-
-export const chatDeviceDescriptionSchema = z.strictObject({
-  kind: chatDeviceKindSchema.nullable(),
-  system: z.enum(chatDeviceSystems).nullable(),
-  browser: z.enum(chatDeviceBrowsers).nullable(),
-});
+export const chatDeviceKinds = deviceKinds;
+export const chatDeviceSystems = deviceSystems;
+export const chatDeviceBrowsers = deviceBrowsers;
+export const chatDeviceKindSchema = deviceKindSchema;
+export const chatDeviceDescriptionSchema = deviceDescriptionSchema;
 
 /**
  * What the person calls a device instead of the suggested name. Only what
@@ -667,10 +655,10 @@ export type ChatContact = z.infer<typeof chatContactSchema>;
 export type ChatDevice = z.infer<typeof chatDeviceSchema>;
 export type OwnChatDevice = z.infer<typeof ownChatDeviceSchema>;
 export type OwnChatDevices = z.infer<typeof ownChatDevicesSchema>;
-export type ChatDeviceKind = z.infer<typeof chatDeviceKindSchema>;
-export type ChatDeviceSystem = (typeof chatDeviceSystems)[number];
-export type ChatDeviceBrowser = (typeof chatDeviceBrowsers)[number];
-export type ChatDeviceDescription = z.infer<typeof chatDeviceDescriptionSchema>;
+export type ChatDeviceKind = DeviceKind;
+export type ChatDeviceSystem = DeviceSystem;
+export type ChatDeviceBrowser = DeviceBrowser;
+export type ChatDeviceDescription = DeviceDescription;
 export type ChatDeviceLabel = z.infer<typeof chatDeviceLabelSchema>;
 export type ChatLinkRequest = z.infer<typeof chatLinkRequestSchema>;
 export type ChatLinkStatus = z.infer<typeof chatLinkStatusSchema>;
