@@ -422,7 +422,7 @@ export const pilotFilterChoices = {
   })),
 };
 
-/** «12 av 98», with how many are done in percent. */
+/** «12 av 97», with how many are done in percent. */
 export function pilotShare(done: number, total: number): string {
   return total === 0
     ? "0 av 0"
