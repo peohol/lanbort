@@ -23,7 +23,7 @@
     "@lanbort/storage": "workspace:*",
     "@simplewebauthn/browser": "14.0.0",
     "maplibre-gl": "6.11.2",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "uqr": "0.1.3",
