@@ -126,7 +126,7 @@ Den som tok kontakt med administratorene, kan selv avslutte henvendelsen mens de
 Når partene selv avklarer et lån som har en åpen mekling, står saken åpen. Den viser lånets gjeldende status og at partene har avklart lånet, og behandleren får «Lukk saken» som neste steg. Dette er en oppryddingsoppgave og skal ikke gå foran tidskritiske saker i køen.
 
 ### PS-COM-024 — Enheter for privat chat er lette å kjenne igjen
-**Status:** Erstattet 10. desember 2026 (ADR-0012 §9): det finnes ikke lenger chat-enheter. Navn, type og gjenkjenning gjelder videre for de innloggede enhetene under «Mine enheter». Teksten under er historikk.
+**Status:** Erstattet 10. desember 2026 (ADR-0012 §9): det finnes ikke lenger chat-enheter. Gjenkjenningen gjelder videre for de innloggede enhetene under «Mine enheter», men navnet og typen kommer nå automatisk fra det nettleseren sier, og brukeren kan ikke lenger endre dem. Teksten under er historikk.
 
 **Forankring:** PS-COM-005, PS-COM-016; ADR-0010 §5 og §7
 
