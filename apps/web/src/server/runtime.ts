@@ -31,7 +31,11 @@ import { notificationEmailServices } from "./notification-emails";
  */
 export interface Runtime {
   domain(): DomainContext;
-  auth(cookies: CookieStore, options: { secureCookies: boolean }): AuthGateway;
+  /** `userAgent`: the browser's, kept with the session (Mine enheter). */
+  auth(
+    cookies: CookieStore,
+    options: { secureCookies: boolean; userAgent?: string | null },
+  ): AuthGateway;
   cronSecret(): string | undefined;
 }
 
@@ -96,6 +100,7 @@ export const runtime: Runtime = {
         url: env.SUPABASE_URL,
         publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
         secureCookies: options.secureCookies,
+        userAgent: options.userAgent,
       },
       cookies,
     );

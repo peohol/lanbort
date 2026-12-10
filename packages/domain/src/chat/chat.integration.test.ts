@@ -11,7 +11,7 @@ import { notificationGenerator } from "../notifications/generator";
 import { chatMessageEmailDelayMs } from "../notifications/store";
 import { ConsumerRegistry } from "../outbox/consumer";
 import { askObjectQuestion } from "../questions/commands";
-import { blockUser, liftUserBlock } from "../social/commands";
+import { blockUser, liftUserBlock, removeFriend } from "../social/commands";
 import { connectTestDatabase } from "../testing/database";
 import { loanTestKit } from "../testing/loans";
 import {
@@ -43,7 +43,7 @@ const consumers = new ConsumerRegistry([
   notificationGenerator({ db: () => db }),
 ]);
 const kit = loanTestKit(db, { startInDays: 2000, consumers });
-const { run, tick, now, user, friends } = kit;
+const { run, tick, now, user, friends, environment, join } = kit;
 
 const notFound = { code: "not_found" };
 const forbidden = { code: "forbidden" };
@@ -243,13 +243,18 @@ describe("messages (ADR-0012 §1–3)", () => {
   });
 
   it("are read and written by the participants alone", async () => {
-    const { alice, conversationId } = await pairInConversation();
+    const { alice, bob, conversationId } = await pairInConversation();
     await send(alice, conversationId);
     const eve = await user();
-    // Not even a friend of both, or a steward, sees into it.
+    // Not even a friend of both, the administrator of an environment both
+    // are members of, or a steward, sees into it.
+    const admin = await user();
+    const environmentId = await environment(admin);
+    await join(environmentId, admin, alice);
+    await join(environmentId, admin, bob);
     const steward = { ...(await user()), platformRoles: ["platform_steward"] };
 
-    for (const outsider of [eve, steward] as UserActor[]) {
+    for (const outsider of [eve, admin, steward] as UserActor[]) {
       await expect(read(outsider, conversationId)).rejects.toMatchObject(
         notFound,
       );
@@ -485,6 +490,52 @@ describe("a deleted account (PS-ADM-006, ADR-0012 §3)", () => {
       .where("conversation_id", "=", conversationId)
       .execute();
     expect(remaining).toEqual([]);
+    const conversation = await db
+      .selectFrom("app.chat_conversations")
+      .select("id")
+      .where("id", "=", conversationId)
+      .executeTakeFirst();
+    expect(conversation).toBeUndefined();
+  });
+  it("goes when both accounts are deleted at the same time", async () => {
+    // No friendship or other shared row puts the two deletions in order.
+    const { alice, bob, conversationId } = await pairInConversation();
+    await send(alice, conversationId, "Hei");
+    await run(removeFriend, alice, { userId: bob.userId });
+
+    // The conversation is held while both deletions get to it, so each has
+    // marked its own account deleted before either looks at the other's.
+    let release!: () => void;
+    let held!: () => void;
+    const isHeld = new Promise<void>((resolve) => (held = resolve));
+    const holder = db.transaction().execute(async (tx) => {
+      await sql`select id from app.chat_conversations where id = ${conversationId} for update`.execute(
+        tx,
+      );
+      held();
+      await new Promise<void>((resolve) => (release = resolve));
+    });
+    await isHeld;
+    let done = false;
+    const deletions = Promise.all([
+      run(deleteOwnAccount, alice, {}),
+      run(deleteOwnAccount, bob, {}),
+    ]).finally(() => (done = true));
+    const waiting = async () =>
+      (
+        await sql<{ waiting: number }>`
+          select count(*)::int as waiting from pg_stat_activity
+          where wait_event_type = 'Lock' and query like '%chat_conversations%'
+        `.execute(db)
+      ).rows[0]!.waiting;
+    // Both wait for it, unless they went past it without looking.
+    await expect
+      .poll(async () => done || (await waiting()) === 2, { timeout: 3_000 })
+      .toBe(true);
+    release();
+    await holder;
+    await deletions;
+
     const conversation = await db
       .selectFrom("app.chat_conversations")
       .select("id")

@@ -1,10 +1,8 @@
 import type { ChatContext } from "@lanbort/contracts";
-import { accountHref } from "./areas";
+import { signedInDevicesHref } from "./routes";
 
 /** The pages of private chat (WP-43, ADR-0012). */
 export const chatHref = "/samtaler";
-/** «Mine enheter» belongs to the account, not to Samtaler. */
-export const chatDevicesHref = `${accountHref}/enheter`;
 export const chatConversationHref = (conversationId: string) =>
   `${chatHref}/${conversationId}`;
 /**
@@ -25,5 +23,5 @@ export const chatAboutHref = (conversationId: string) =>
 
 /** Where Mine enheter was, under Samtaler: old links still lead there. */
 export const movedChatPages = [
-  { from: `${chatHref}/enheter`, to: chatDevicesHref },
+  { from: `${chatHref}/enheter`, to: signedInDevicesHref },
 ];

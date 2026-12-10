@@ -1,15 +1,17 @@
 import type { OwnProfilePicture } from "@lanbort/contracts";
-import { getSocialOverview, takesNewActivity } from "@lanbort/domain";
+import {
+  getSocialOverview,
+  listSignedInDevices,
+  takesNewActivity,
+} from "@lanbort/domain";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChatIcon } from "@/chat/chat-icon";
 import { Icon } from "@/components/icon";
 import { MenuList, MenuRow } from "@/components/menu-list";
 import { PageHeader } from "@/components/page-header";
 import { ProfilePicture } from "@/components/profile-picture";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Tag } from "@/components/tag";
-import { chatDevicesHref } from "@/navigation/chat";
 import { pilotHref, pilotTasksHref } from "@/navigation/pilot";
 import {
   accountStateHref,
@@ -21,6 +23,7 @@ import {
   notificationChoicesHref,
   personHref,
   profilePictureHref,
+  signedInDevicesHref,
 } from "@/navigation/routes";
 import { accountStatusLabel } from "@/presentation/account";
 import { themeLabels } from "@/presentation/theme";
@@ -67,8 +70,9 @@ function SignOutRow({ userId }: { userId: string }) {
 export default async function AccountPage() {
   const account = await requirePageAccount();
   const active = takesNewActivity(account.status);
-  const [social, theme, pilot] = await Promise.all([
+  const [social, signedIn, theme, pilot] = await Promise.all([
     active ? pageQuery(getSocialOverview, {}) : null,
+    pageQuery(listSignedInDevices, {}).then((own) => own?.devices ?? []),
     readTheme(),
     getPilotRole(),
   ]);
@@ -151,9 +155,14 @@ export default async function AccountPage() {
             detail={accountStatusLabel(account.status)}
           />
           <MenuRow
-            href={chatDevicesHref}
-            icon={<ChatIcon name="anyDevice" />}
+            href={signedInDevicesHref}
+            icon="anyDevice"
             label="Mine enheter"
+            detail={count(
+              signedIn.length,
+              "innlogget enhet",
+              "innloggede enheter",
+            )}
           />
           <MenuRow
             href={privacyHref}

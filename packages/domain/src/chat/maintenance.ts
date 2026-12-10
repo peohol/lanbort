@@ -5,17 +5,36 @@ import type { AccountDeletionStep } from "../account/deletion";
  * others keep them, closed, without who the account was; a conversation
  * goes, with its messages, once none of its participants has an account.
  * The account is already marked deleted when this runs.
+ *
+ * The conversations are locked before anyone's account is looked at: when
+ * the two participants are deleted at the same time, the second to get the
+ * lock sees the first one's deletion, and the conversation goes. Nothing
+ * else would delete it later.
  */
 export const chatAccountDeletionStep: AccountDeletionStep = {
   name: "chat",
   run: async (db, userId) => {
-    await db
-      .deleteFrom("app.chat_conversations")
+    const own = await db
+      .selectFrom("app.chat_conversations")
+      .select("id")
       .where("id", "in", (eb) =>
         eb
           .selectFrom("app.chat_participants")
           .select("conversation_id")
           .where("user_id", "=", userId),
+      )
+      .orderBy("id")
+      .forUpdate()
+      .execute();
+    if (own.length === 0) return;
+
+    // A new statement, so it sees what was committed while it waited.
+    await db
+      .deleteFrom("app.chat_conversations")
+      .where(
+        "id",
+        "in",
+        own.map(({ id }) => id),
       )
       .where(({ not, exists, selectFrom }) =>
         not(

@@ -99,7 +99,10 @@ export async function proxy(request: NextRequest) {
         }
       },
     },
-    { secureCookies: request.nextUrl.protocol === "https:" },
+    {
+      secureCookies: request.nextUrl.protocol === "https:",
+      userAgent: request.headers.get("user-agent"),
+    },
   );
 
   try {

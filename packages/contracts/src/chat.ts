@@ -43,8 +43,16 @@ export const chatMessageCharacters = (kind: ChatConversationKind) =>
     ? chatLimits.logisticsMessageCharacters
     : chatLimits.messageCharacters;
 
-/** A message's place in the order of all messages. */
-export const chatPositionSchema = z.string().regex(/^[1-9]\d{0,18}$/);
+/** A message's place in the order of all messages: a bigint, as digits. */
+export const chatPositionSchema = z
+  .string()
+  .regex(/^[1-9]\d{0,18}$/)
+  // Within a bigint: digit strings of one length compare like numbers.
+  .refine(
+    (position) =>
+      position.length < 19 ||
+      (position.length === 19 && position <= "9223372036854775807"),
+  );
 
 /** A message's text: what a case entry takes, so it can be submitted. */
 export const chatMessageTextSchema = caseEntryBodySchema;

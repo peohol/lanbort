@@ -125,3 +125,39 @@ describe("newAccountsOpen", () => {
     );
   });
 });
+
+describe("the browser's user agent", () => {
+  /** The User-Agent each request to the provider carried. */
+  function userAgentsSent() {
+    const sent: (string | null)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: unknown, init?: RequestInit) => {
+        sent.push(new Headers(init?.headers).get("user-agent"));
+        return Response.json({}, { status: 200 });
+      }),
+    );
+    return sent;
+  }
+
+  it("goes with every request, so the provider keeps it with the session (Mine enheter)", async () => {
+    const sent = userAgentsSent();
+
+    await createAuthGateway(
+      { ...config, userAgent: "Mozilla/5.0 (iPhone)" },
+      new MemoryCookieStore(),
+    ).requestEmailCode("a@example.test");
+
+    expect(sent).toEqual(["Mozilla/5.0 (iPhone)"]);
+  });
+
+  it("is left to the runtime when the browser gave none", async () => {
+    const sent = userAgentsSent();
+
+    await createAuthGateway(config, new MemoryCookieStore()).requestEmailCode(
+      "a@example.test",
+    );
+
+    expect(sent).toEqual([null]);
+  });
+});
