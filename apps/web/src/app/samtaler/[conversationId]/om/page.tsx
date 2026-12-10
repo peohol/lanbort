@@ -6,7 +6,7 @@ import { loansBetween } from "../../loans-between";
 
 export const metadata: Metadata = { title: "Om samtalen – Lånbort" };
 
-/** «Om samtalen»: the loans, the security code and the personal choices. */
+/** «Om samtalen»: the loans and the personal choices. */
 export default async function ConversationAboutPage({
   params,
 }: {

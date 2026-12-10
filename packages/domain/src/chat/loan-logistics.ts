@@ -9,12 +9,11 @@ import { chatConversationStarted } from "./events";
 import { startLoanLogisticsChatPolicy } from "./policies";
 
 /**
- * WP-44 (PS-COM-007, ADR-0010): the encrypted conversation of a loan
- * logistics channel. It is a conversation of its own kind, never ordinary
- * chat, between exactly the channel's two people, and it takes messages,
- * commits and welcomes only while the channel is open (`conversationOpen`),
- * each message within one padding block (`conversationKinds`). Everything
- * else about it is the private chat's delivery service.
+ * WP-44 (PS-COM-007, ADR-0012): the conversation of a loan logistics
+ * channel. It is a conversation of its own kind, never ordinary chat,
+ * between exactly the channel's two people. It takes short messages
+ * (`chatMessageCharacters`) only while the channel is open
+ * (`conversationOpen`); everything else about it is the private chat's.
  *
  * Either party starts it; there is one per channel, so asking again gives
  * it back and shows it again in the caller's list. The channel is held

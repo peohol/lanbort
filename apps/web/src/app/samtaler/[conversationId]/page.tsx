@@ -6,7 +6,7 @@ import { loansBetween } from "../loans-between";
 
 export const metadata: Metadata = { title: "Samtale – Lånbort" };
 
-/** One private conversation, read and written on this device (ADR-0010). */
+/** One conversation, read and written on any of the reader's devices. */
 export default async function ConversationPage({
   params,
 }: {

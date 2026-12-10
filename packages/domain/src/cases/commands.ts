@@ -85,7 +85,7 @@ import {
   related,
   setMayWrite,
   settleAssignment,
-  copiesFromOwnConversations,
+  ownPrivateMessages,
 } from "./store";
 import { type RateLimit, rateLimits } from "../abuse/rate-limits";
 
@@ -202,31 +202,23 @@ async function requireCorrectable(
 }
 
 /**
- * PS-COM-013 (WP-46): the private messages a participant chose to submit,
- * in the order they were sent. They come from the participant's own device,
- * where they were decrypted; the server has no way into the conversation
- * and checks only that the copy can be what it claims to be: from a
- * conversation the caller is in, sent by one of its participants.
+ * PS-COM-013 (WP-46, ADR-0012 §4): the private messages a participant chose
+ * to submit, copied by the server from their own conversations in the order
+ * they were sent. The copy is case data from then on.
  */
 async function privateMessageCopies(
   db: Db,
   c: CaseRecord,
   userId: string,
-  copies: PartyStatement["privateMessages"],
-  now: Date,
+  chosen: PartyStatement["privateMessages"],
 ): Promise<PrivateMessageCopyRecord[]> {
-  const records = (copies ?? [])
-    .map((copy) => ({ ...copy, sentAt: new Date(copy.sentAt) }))
-    .sort((a, b) => a.sentAt.getTime() - b.sentAt.getTime());
+  const messageIds = (chosen ?? []).map((choice) => choice.messageId);
+  const records = await ownPrivateMessages(db, userId, messageIds);
 
-  if (records.some((copy) => copy.sentAt > now)) {
-    invalid("privateMessages", "A message cannot be sent after now");
-  }
-
-  if (!(await copiesFromOwnConversations(db, userId, records))) {
+  if (records.length !== messageIds.length) {
     invalid(
       "privateMessages",
-      "Every copy is from the caller's own conversation and one of its participants",
+      "Every message is from one of the caller's own conversations",
     );
   }
 
@@ -279,7 +271,6 @@ async function writeAsParticipant(
     c,
     participant.userId,
     input.privateMessages,
-    now,
   );
   const id = await insertEntry(tx, {
     caseId: c.id,

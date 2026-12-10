@@ -1,5 +1,4 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { isChatPage } from "@/navigation/chat";
 import { usesCamera } from "@/navigation/headers";
 import {
   requiresCanonicalStewardOrigin,
@@ -14,9 +13,9 @@ const hasSessionCookie = (request: NextRequest) =>
   request.cookies.getAll().some(({ name }) => name.startsWith("sb-"));
 
 /**
- * A page's security headers, with a fresh nonce for its scripts (ADR-0010
- * §13). Next.js reads the nonce from the request's policy and puts it on
- * the scripts it renders. Chat pages get the stricter variant.
+ * A page's security headers, with a fresh nonce for its scripts. Next.js
+ * reads the nonce from the request's policy and puts it on the scripts it
+ * renders.
  */
 function pageHeaders(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -27,7 +26,6 @@ function pageHeaders(request: NextRequest) {
   return getSecurityHeaders({
     development: process.env.NODE_ENV === "development",
     nonce,
-    chat: isChatPage(pathname),
     camera: usesCamera(pathname),
   });
 }

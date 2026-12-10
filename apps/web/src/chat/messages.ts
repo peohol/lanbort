@@ -4,8 +4,7 @@ import { ChatApiError } from "./api";
 
 const chatMessages: Partial<Record<ApiFailureCode, string>> = {
   conflict: "Noe endret seg samtidig. Last siden på nytt og prøv igjen.",
-  forbidden:
-    "Denne enheten har ikke tilgang til chatten lenger. Last siden på nytt.",
+  forbidden: "Du kan ikke skrive i denne samtalen nå.",
   not_found: "Samtalen eller personen finnes ikke, eller er ikke tilgjengelig.",
 };
 

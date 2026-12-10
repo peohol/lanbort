@@ -4,7 +4,6 @@ import {
   accountIdentityRemoval,
   type IdentityProviderAdmin,
 } from "../account/deletion";
-import { chatSessionEnding } from "../chat/maintenance";
 import type { DomainContext } from "../commands/command";
 import type { NotificationEmailServices } from "../notifications/delivery";
 import { notificationGenerator } from "../notifications/generator";
@@ -41,8 +40,7 @@ export interface OutboxConsumerDependencies {
  * Every side effect that runs from the outbox (ADR-0004, ADR-0008): image
  * and profile picture file cleanup, things' thumbnails (PS-OBJ-021), the in-app notifications (WP-40), telling object subscribers
  * when an object has become available (WP-63), the derived search index
- * (WP-61), removing a deleted account's sign-in identity (WP-53),
- * ending the sign-in sessions of revoked chat devices (WP-43), and inviting
+ * (WP-61), removing a deleted account's sign-in identity (WP-53), and inviting
  * new participants by e-mail and removing their unused sign-in identities
  * (PS-USR-015).
  * Notification e-mails have their own queue and job.
@@ -69,7 +67,6 @@ export function outboxConsumers({
     objectAvailabilityWatcher({ db }),
     searchIndexer({ db }),
     accountIdentityRemoval({ identities, domain }),
-    chatSessionEnding({ db }),
     friendInvitationDelivery({ domain, identities, emails }),
     friendInvitationIdentityRemoval({ domain, identities }),
   ]);

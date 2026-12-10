@@ -266,8 +266,8 @@ export default async function LoanRequestPage({
             <dd>{formatTime(request.createdAt)}</dd>
           </dl>
           <p className="help">
-            Bare dere som er parter i lånet ser meldingen. Den er ikke
-            ende-til-ende-kryptert; videre samtale skjer i privat chat.
+            Bare dere som er parter i lånet ser meldingen. Videre samtale skjer
+            i privat chat.
           </p>
         </section>
         {lender && (

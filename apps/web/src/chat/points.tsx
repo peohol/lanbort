@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 import styles from "./chat.module.css";
-import { AnyIcon, type AnyIconName } from "./chat-icon";
+import { Icon, type IconName } from "@/components/icon";
 
 export interface Point {
-  icon: AnyIconName;
+  icon: IconName;
   text: ReactNode;
 }
 
 /**
  * What something means, one short point per line with an icon beside it
- * (Tomat: what encryption protects against, what removing a device does).
+ * (Tomat: who sees a report about a possible death).
  */
 export function Points({
   heading,
@@ -24,7 +24,7 @@ export function Points({
       <ul className={styles.points}>
         {points.map((point, index) => (
           <li key={index}>
-            <AnyIcon name={point.icon} />
+            <Icon name={point.icon} />
             <span>{point.text}</span>
           </li>
         ))}

@@ -34,7 +34,6 @@ import { formatShortTime } from "@/presentation/dates";
 import { accountStatusLabels } from "@/presentation/interventions";
 import { loanStatusLabels } from "@/presentation/loans";
 import { firstImage } from "@/presentation/object-images";
-import { chatEnabled } from "@/server/chat-enabled";
 import { canonicalAppHref, onStableVercelHost } from "@/server/request-origin";
 import { pageQuery, requirePageAccount } from "@/server/session";
 import {
@@ -297,7 +296,7 @@ export default async function CasePage({
   const writes = asHandler ? holding : c.mayWrite;
   const withdrawal = withdrawalText(c, { asHandler, environment });
   // WP-46: a party copies private messages in from a chat page.
-  const evidence = !asHandler && (await chatEnabled());
+  const evidence = !asHandler;
   const step =
     asHandler && open
       ? handlerStep(c, account.userId, measures.length > 0)

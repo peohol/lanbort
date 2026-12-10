@@ -1,37 +1,22 @@
 "use client";
 
-import type {
-  ChatContext,
-  ChatConversation,
-  OwnChatDevices,
-} from "@lanbort/contracts";
+import type { ChatContext, ChatConversation } from "@lanbort/contracts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { BusyButton } from "@/components/busy-button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorText } from "@/components/error-text";
-import { Icon } from "@/components/icon";
 import { ProfilePicture } from "@/components/profile-picture";
 import { Tag } from "@/components/tag";
-import { chatConversationHref, chatDevicesHref } from "@/navigation/chat";
+import { chatConversationHref } from "@/navigation/chat";
 import { chatApi } from "./api";
 import styles from "./chat.module.css";
-import { ChatIcon } from "./chat-icon";
-import { type ChatStart, useChat } from "./chat-provider";
-import { ReadyChat } from "./chat-setup";
-import type { ChatEngine, HistoryTransfer } from "./engine";
 import { type ChatLoans, loansLine } from "./loans";
-import { readersText } from "./device-names";
 import { chatErrorMessage } from "./messages";
 import { Notice } from "./notice";
-import { RecoveryReminder } from "./recovery-key";
 import { listTime } from "./time";
-import {
-  type ConversationSummary,
-  useConversations,
-} from "./use-conversations";
-import { useOwnDevices } from "./use-own-devices";
+import { useConversations } from "./use-conversations";
 
 export interface ChatPerson {
   userId: string;
@@ -79,32 +64,19 @@ function rowContext(conversation: ChatConversation, loans: ChatLoans) {
   return other ? loansLine(loans[other.userId]) : null;
 }
 
-function preview(summary: ConversationSummary | undefined) {
-  // Not under the name of someone the messages are not from.
-  if (summary?.counterpart.elsewhere) {
-    return "Kryptert med en annen enn den som vises her";
-  }
-  if (!summary?.last) return "Ingen meldinger på denne enheten ennå";
-  const { last, counterpart } = summary;
-  // History this device has not settled whom it is with (ADR-0010 §3).
-  if (!counterpart.userId) return "Ikke bekreftet hvem samtalen er med ennå";
-  // Not read, so from no one verified: it claims nothing either.
-  if (last.text === null) return "Meldingen kunne ikke leses her";
-  if (last.own) return `Du: ${last.text}`;
-  return last.senderUserId === counterpart.userId
-    ? last.text
-    : `Ukjent avsender: ${last.text}`;
+/** The newest message, shortened by the server (PS-COM-004: no more). */
+function preview({ last }: ChatConversation) {
+  if (!last) return "Ingen meldinger ennå";
+  return last.own ? `Du: ${last.text}` : last.text;
 }
 
 /** One row per conversation (01), the open one marked where it shows. */
 export function ConversationRows({
   conversations,
-  summaries,
   loans,
   current,
 }: {
   conversations: readonly ChatConversation[];
-  summaries: ReadonlyMap<string, ConversationSummary>;
   loans: ChatLoans;
   current?: string;
 }) {
@@ -112,11 +84,11 @@ export function ConversationRows({
     <ul className={styles.list}>
       {conversations.map((conversation) => {
         const id = conversation.conversationId;
-        const summary = summaries.get(id);
         const context = rowContext(conversation, loans);
-        const at = summary?.last?.sentAt ?? conversation.lastActivityAt;
+        const at = conversation.last?.sentAt ?? conversation.lastActivityAt;
+        const isNew = conversation.unread > 0;
         return (
-          <li key={id} className={summary?.isNew ? styles.rowNew : undefined}>
+          <li key={id} className={isNew ? styles.rowNew : undefined}>
             <Link
               href={chatConversationHref(id)}
               className={styles.row}
@@ -131,8 +103,16 @@ export function ConversationRows({
                   <span className={styles.rowTime}>{listTime(at)}</span>
                 </span>
                 {context && <span className={styles.rowLoans}>{context}</span>}
-                <span className={styles.rowPreview}>{preview(summary)}</span>
-                {summary?.isNew && <Tag tone="attention">Ny melding</Tag>}
+                <span className={styles.rowPreview}>
+                  {preview(conversation)}
+                </span>
+                {isNew && (
+                  <Tag tone="attention">
+                    {conversation.unread === 1
+                      ? "Ny melding"
+                      : `${conversation.unread} nye meldinger`}
+                  </Tag>
+                )}
                 {!conversation.open && (
                   <Tag tone="neutral" icon="lock">
                     Stengt
@@ -148,12 +128,10 @@ export function ConversationRows({
 }
 
 function StartButton({
-  engine,
   person,
   context,
   label,
 }: {
-  engine: ChatEngine;
   person: ChatPerson;
   context?: ChatContext | undefined;
   label: string;
@@ -170,7 +148,6 @@ function StartButton({
         userId: person.userId,
         ...(context ? { context } : {}),
       });
-      await engine.maintain(conversationId);
       router.push(chatConversationHref(conversationId));
     } catch (problem) {
       setBusy(false);
@@ -193,23 +170,7 @@ function StartButton({
   );
 }
 
-/** «Mine enheter», with how many devices can read the conversations. */
-function DevicesLink({ devices }: { devices: OwnChatDevices | undefined }) {
-  return (
-    <Link href={chatDevicesHref} className={styles.linkCard}>
-      <span className={styles.iconBubble}>
-        <ChatIcon name="anyDevice" />
-      </span>
-      <span className={styles.linkText}>
-        <strong>Mine enheter</strong>
-        {devices && <small>{readersText(devices)}</small>}
-      </span>
-      <Icon name="chevron" />
-    </Link>
-  );
-}
-
-/** The list could not be fetched: what the device holds still reads (21). */
+/** The list could not be fetched (21). */
 export function NotUpdated({
   error,
   retry,
@@ -227,104 +188,17 @@ export function NotUpdated({
   );
 }
 
-const startNotes: Record<ChatStart, { tag: string; text: string }> = {
-  started: {
-    tag: "På",
-    text: "Privat chat er slått på for denne enheten.",
-  },
-  linked: {
-    tag: "Koblet til",
-    text: "Du kan lese og skrive her. Du ser meldinger som sendes fra nå av.",
-  },
-  reset: {
-    tag: "Tilbakestilt",
-    text: "Privat chat er startet på nytt på denne enheten. Meldinger fra før kan ikke leses her.",
-  },
-  restored: {
-    tag: "Hentet tilbake",
-    text: "Privat chat er hentet tilbake på denne enheten.",
-  },
-};
-
-/**
- * History fetched to the device: the other device's when it was linked
- * (13, ADR-0010 §5), or the backup's when restored with the key (R3).
- */
-const historyNotes: Record<
-  HistoryTransfer["from"],
-  Record<HistoryTransfer["state"], string>
-> = {
-  device: {
-    running: "Henter tidligere meldinger …",
-    done: "Du kan lese og skrive her. Meldingene fra den andre enheten er hentet hit.",
-    failed:
-      "Du kan lese og skrive her. Tidligere meldinger kunne ikke hentes hit, men de ligger fortsatt på den andre enheten.",
-  },
-  backup: {
-    running: "Henter sikkerhetskopierte meldinger …",
-    done: "Privat chat er hentet tilbake på denne enheten, med meldingene som var sikkerhetskopiert.",
-    failed:
-      "Privat chat er hentet tilbake på denne enheten, men de sikkerhetskopierte meldingene kunne ikke hentes.",
-  },
-};
-
-/** How the device got history that was still on its way after a reload. */
-const startOfHistory: Record<HistoryTransfer["from"], ChatStart> = {
-  device: "linked",
-  backup: "restored",
-};
-
-/**
- * Says once how the device just got chat (07, 13, 18, R3), and how
- * fetching history ended, also when a reload interrupted it.
- */
-function StartNote({ engine }: { engine: ChatEngine }) {
-  const { state, settle } = useChat();
-  const [since] = useState(state.status === "ready" ? state.since : undefined);
-  const transfer = useSyncExternalStore(
-    (listener) => engine.subscribe(listener),
-    () => engine.historyTransfer,
-    () => null,
-  );
-  useEffect(() => {
-    if (since) settle();
-  }, [since, settle]);
-
-  if (transfer?.state === "running") {
-    return <p role="status">{historyNotes[transfer.from].running}</p>;
-  }
-  const start = since ?? (transfer && startOfHistory[transfer.from]);
-  if (!start) return null;
-  const { tag } = startNotes[start];
-  const text = transfer
-    ? historyNotes[transfer.from][transfer.state]
-    : start === "started" && engine.hasRecoveryKey
-      ? `${startNotes.started.text} Gjenopprettingsnøkkelen er laget.`
-      : startNotes[start].text;
-  return (
-    <Notice
-      tag={tag}
-      tone={transfer?.state === "failed" ? "warning" : "positive"}
-      role="status"
-    >
-      <p>{text}</p>
-    </Notice>
-  );
-}
-
-function ConversationList({
-  engine,
+/** Samtaler: the conversations, and who the reader can start one with. */
+export function ChatHome({
   friends,
   loans,
   invitation,
 }: {
-  engine: ChatEngine;
   friends: readonly ChatPerson[];
   loans: ChatLoans;
   invitation?: ChatInvitation;
 }) {
-  const { conversations, summaries, error, retry } = useConversations(engine);
-  const { devices } = useOwnDevices();
+  const { conversations, error, retry } = useConversations();
 
   // One private conversation per person (PS-COM-017): those already in
   // the list are not offered again.
@@ -356,8 +230,6 @@ function ConversationList({
 
   return (
     <>
-      <StartNote engine={engine} />
-      <RecoveryReminder engine={engine} devices={devices} />
       {invited && conversations && !talkingTo.has(invited.userId) && (
         <section
           aria-labelledby="ny-samtale"
@@ -370,7 +242,6 @@ function ConversationList({
             {invited.context && " Å åpne samtalen svarer ikke på henvendelsen."}
           </p>
           <StartButton
-            engine={engine}
             person={invited}
             context={invited.context}
             label="Start samtalen"
@@ -394,11 +265,7 @@ function ConversationList({
           </EmptyState>
         )}
         {conversations && conversations.length > 0 && (
-          <ConversationRows
-            conversations={conversations}
-            summaries={summaries}
-            loans={loans}
-          />
+          <ConversationRows conversations={conversations} loans={loans} />
         )}
       </section>
 
@@ -419,11 +286,7 @@ function ConversationList({
                   </span>
                 </span>
                 <div role="group" aria-labelledby={`venn-${friend.userId}`}>
-                  <StartButton
-                    engine={engine}
-                    person={friend}
-                    label="Start samtale"
-                  />
+                  <StartButton person={friend} label="Start samtale" />
                 </div>
               </li>
             ))}
@@ -433,21 +296,6 @@ function ConversationList({
           </p>
         </section>
       )}
-
-      <DevicesLink devices={devices} />
     </>
-  );
-}
-
-/** Samtaler: the device's conversations, and who it can start one with. */
-export function ChatHome(props: {
-  friends: readonly ChatPerson[];
-  loans: ChatLoans;
-  invitation?: ChatInvitation;
-}) {
-  return (
-    <ReadyChat>
-      {(engine) => <ConversationList engine={engine} {...props} />}
-    </ReadyChat>
   );
 }

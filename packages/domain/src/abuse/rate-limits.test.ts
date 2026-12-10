@@ -1,18 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  approveChatLink,
-  claimChatKeyPackages,
-  describeChatDevice,
-  labelChatDevice,
-  publishChatKeyPackages,
-  registerChatAccount,
-  requestChatLink,
-  resetChatAccount,
-  revokeChatDevice,
-  sendChatMessage,
-  startChatConversation,
-  submitChatCommit,
-} from "../chat";
+import { sendChatMessage, startChatConversation } from "../chat";
 import { createLoanRequest } from "../loans/commands";
 import { previewLoanRequest } from "../loans/queries";
 import {
@@ -109,17 +96,7 @@ const limited = {
     lookUpPlatformSubject,
     addPilotParticipant,
   ],
-  chatMessages: [sendChatMessage, submitChatCommit],
-  chatKeys: [
-    registerChatAccount,
-    requestChatLink,
-    approveChatLink,
-    revokeChatDevice,
-    publishChatKeyPackages,
-    claimChatKeyPackages,
-  ],
-  chatLabels: [labelChatDevice, describeChatDevice],
-  chatResets: [resetChatAccount],
+  chatMessages: [sendChatMessage],
   passkeys: [...Object.values(testPasskeyCommands), removeStewardPasskey],
   pilot: [
     startPilotCampaign,

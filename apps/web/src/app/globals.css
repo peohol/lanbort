@@ -2448,15 +2448,13 @@ fieldset {
   );
 }
 
-/* Private chat (WP-43): a message keeps its line breaks; a security code,
-   a link code and a friend code (PS-USR-014) are read in groups. */
+/* Text someone wrote keeps its line breaks; a friend code
+   (PS-USR-014) is read in groups. */
 .message-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.security-code,
-.link-code,
 .friend-code {
   font-family: ui-monospace, monospace;
   font-size: var(--text-l);

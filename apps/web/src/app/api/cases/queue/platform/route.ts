@@ -1,5 +1,5 @@
 import { listPlatformCaseQueue } from "@lanbort/domain";
-import { stewardsOnly } from "@/server/http/chat-gate";
+import { stewardsOnly } from "@/server/http/feature-gate";
 import { userQueryRoute } from "@/server/http/command-route";
 
 /**

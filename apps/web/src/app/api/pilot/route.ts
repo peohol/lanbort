@@ -1,5 +1,5 @@
 import { readPilotWorkspace } from "@lanbort/domain";
-import { pilotOnly } from "@/server/http/chat-gate";
+import { pilotOnly } from "@/server/http/feature-gate";
 import { userQueryRoute } from "@/server/http/command-route";
 
 /** The pilot lead's overview: campaign, tests, progress, defects, people. */

@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { currentChatNotice } from "@lanbort/contracts";
 import {
   type APIRequestContext,
   type APIResponse,
@@ -13,11 +12,9 @@ import sharp from "sharp";
 import {
   accountId,
   befriend,
-  chatAccount,
   postCommand,
   registerThroughApi,
   showToFriends,
-  signInThroughApi,
   today,
 } from "./helpers";
 
@@ -57,15 +54,10 @@ interface Ids {
   caseId: string;
   questionId: string;
   conversationId: string;
-  linkRequestId: string;
-  archiveId: string;
   pictureId: string;
   invitationId: string;
   userId: string;
 }
-
-/** Path segments that are no id, the same in every probe. */
-const fixedSegments: Record<string, string> = { part: "0" };
 
 /** The query each read route that names a resource gets, from the ids. */
 const probes: Record<string, (ids: Ids) => Record<string, string>> = {
@@ -74,9 +66,7 @@ const probes: Record<string, (ids: Ids) => Record<string, string>> = {
   "cases/[caseId]/measures": () => ({}),
   "cases/queue/environment": (ids) => ({ environmentId: ids.environmentId }),
   "chat/conversations/[conversationId]": () => ({}),
-  "chat/conversations/[conversationId]/directory": () => ({}),
-  "chat/links/[linkRequestId]": () => ({}),
-  "chat/archives/[archiveId]/parts/[part]": () => ({}),
+  "chat/conversations/[conversationId]/messages": () => ({}),
   "environments/details": (ids) => ({ environmentId: ids.environmentId }),
   "environments/memberships": (ids) => ({ environmentId: ids.environmentId }),
   "environments/memberships/invitable": (ids) => ({ userId: ids.userId }),
@@ -135,10 +125,6 @@ const namesNoResource = new Set([
   "cases",
   "cases/queue/platform",
   "chat/conversations",
-  "chat/devices",
-  "chat/inbox",
-  "chat/links",
-  "chat/recovery",
   "environments",
   "health",
   "home",
@@ -315,44 +301,18 @@ test("a hidden environment answers a stranger as if nothing in it existed", asyn
     })
   ).json();
 
-  // The lender's chat with the borrower, and a device of the lender's that
-  // waits to be linked from a second sign-in.
-  const chat = chatAccount(lender.userId);
-  await postCommand(lender.context, "/api/chat/notice", {
-    notice: currentChatNotice,
-  });
-  await postCommand(lender.context, "/api/chat/account", {
-    accountKey: chat.accountKey,
-    certificate: chat.certify(),
-  });
+  // The lender's chat with the borrower, with a message in it.
   const { conversationId } = await (
     await postCommand(lender.context, "/api/chat/conversations", {
       userId: borrower.userId,
       context: { kind: "loan_request", requestId },
     })
   ).json();
-  const laptop = await newContext();
-  await signInThroughApi(laptop, lender.email);
-  const linking = chat.certify();
-  const { linkRequestId } = await (
-    await postCommand(laptop, "/api/chat/links", {
-      deviceId: linking.deviceId,
-      deviceKey: linking.deviceKey,
-      linkKey: linking.deviceKey,
-      commitment: linking.deviceKey,
-    })
-  ).json();
-  // The history the lender's phone moves to that device.
-  const { archiveId } = await (
-    await postCommand(lender.context, "/api/chat/archives", {
-      purpose: "link",
-      linkRequestId,
-      partCount: 1,
-    })
-  ).json();
-  await postCommand(lender.context, `/api/chat/archives/${archiveId}/parts/0`, {
-    data: Buffer.alloc(16).toString("base64"),
-  });
+  await postCommand(
+    lender.context,
+    `/api/chat/conversations/${conversationId}/messages`,
+    { text: "Den står klar i gangen." },
+  );
 
   const real: Ids = {
     environmentId,
@@ -363,8 +323,6 @@ test("a hidden environment answers a stranger as if nothing in it existed", asyn
     caseId,
     questionId,
     conversationId,
-    linkRequestId,
-    archiveId,
     pictureId,
     invitationId,
     userId: lender.userId,
@@ -380,8 +338,7 @@ test("a hidden environment answers a stranger as if nothing in it existed", asyn
   const ask = (route: string, ids: Ids) => {
     const path = route.replace(
       /\[(\w+)\]/g,
-      (_, segment: string) =>
-        fixedSegments[segment] ?? ids[segment as keyof Ids],
+      (_, segment: string) => ids[segment as keyof Ids],
     );
     const query = new URLSearchParams(probes[route]!(ids));
     const sent = [...Object.values(ids)];

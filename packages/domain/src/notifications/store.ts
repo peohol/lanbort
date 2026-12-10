@@ -166,9 +166,10 @@ const chatMessages = "chat.new_messages";
  * notification per conversation until it is read. A message before then
  * counts in the unread one, which moves to the top of the list; its e-mail,
  * waiting or sent, is the only one until it is read. Sending a message is
- * not a domain event (ADR-0010 §12), so the chat command calls this itself,
- * under the conversation's lock. Whoever muted the conversation is left out
- * by the caller; the recipient's own choices for new messages apply.
+ * not a domain event, so its text is never in one (ADR-0012); the chat
+ * command calls this itself, under the conversation's lock. Whoever muted
+ * the conversation is left out by the caller; the recipient's own choices
+ * for new messages apply.
  */
 export async function recordChatMessage(
   db: Db,

@@ -519,43 +519,47 @@ export async function countPrivateMessages(
   return Number(count);
 }
 
-/** Whether every one of the users has an account. */
 /**
- * Whether every copy can come from where it claims (PS-COM-013): a private
- * conversation the submitter takes part in, sent by one of its participants.
- * The server cannot read the conversation, but it knows who is in it, so a
- * copy can never name someone outside it as the sender.
+ * The chosen messages as copies (PS-COM-013, ADR-0012 §4), in the order
+ * they were sent: only messages from conversations the submitter takes part
+ * in. Any other id, or one that no longer exists, is left out, so the
+ * caller learns nothing from it.
  */
-export async function copiesFromOwnConversations(
+export async function ownPrivateMessages(
   db: Db,
   submitterId: string,
-  copies: readonly { conversationId: string; senderUserId: string }[],
-): Promise<boolean> {
-  // UUIDs are accepted in any case; the database returns them in lower case.
-  const key = (conversationId: string, userId: string) =>
-    `${conversationId}:${userId}`.toLowerCase();
-  const conversationIds = [
-    ...new Set(copies.map((c) => c.conversationId.toLowerCase())),
-  ];
-
-  if (conversationIds.length === 0) {
-    return true;
+  messageIds: readonly string[],
+): Promise<PrivateMessageCopyRecord[]> {
+  if (messageIds.length === 0) {
+    return [];
   }
 
-  const participants = await db
-    .selectFrom("app.chat_participants")
-    .select(["conversation_id", "user_id"])
-    .where("conversation_id", "in", conversationIds)
+  const rows = await db
+    .selectFrom("app.chat_messages as message")
+    .innerJoin(
+      "app.chat_participants as participant",
+      "participant.conversation_id",
+      "message.conversation_id",
+    )
+    .select([
+      "message.id",
+      "message.conversation_id",
+      "message.sender_user_id",
+      "message.created_at",
+      "message.body",
+    ])
+    .where("message.id", "in", messageIds)
+    .where("participant.user_id", "=", submitterId)
+    .orderBy("message.position")
     .execute();
-  const inConversation = new Set(
-    participants.map((p) => key(p.conversation_id, p.user_id)),
-  );
 
-  return copies.every(
-    (copy) =>
-      inConversation.has(key(copy.conversationId, submitterId)) &&
-      inConversation.has(key(copy.conversationId, copy.senderUserId)),
-  );
+  return rows.map((row) => ({
+    conversationId: row.conversation_id,
+    messageId: row.id,
+    senderUserId: row.sender_user_id,
+    sentAt: row.created_at,
+    body: row.body,
+  }));
 }
 
 export async function findEntry(

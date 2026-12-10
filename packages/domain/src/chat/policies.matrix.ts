@@ -1,69 +1,27 @@
-import { type Actor, anonymousActor, systemActor } from "../actor";
+import { type Actor, anonymousActor } from "../actor";
 import type { Policy } from "../authorization/policy";
 import { type PolicyCase, policyMatrix } from "../authorization/policy-matrix";
 import type { DenialReason } from "../errors";
-import { restoreProcess } from "../restore/policies";
 import { testUserActor } from "../testing/actors";
 import {
-  acknowledgeChatInboxPolicy,
-  answerChatRecoveryPromptPolicy,
-  approveChatLinkPolicy,
-  declineChatLinkPolicy,
-  describeChatDevicePolicy,
-  labelChatDevicePolicy,
-  backUpChatHistoryPolicy,
-  createChatRecoveryKeyPolicy,
-  type ChatRecoveryResource,
-  readChatRecoveryBackupPolicy,
-  restoreChatAccountPolicy,
-  createChatArchivePolicy,
-  deleteChatArchivePolicy,
   type ChatConversationResource,
-  type ChatSessionResource,
   type ChatStartResource,
-  type LoanLogisticsChatResource,
-  chatRetentionProcess,
-  claimChatKeyPackagesPolicy,
-  finishChatLinkPolicy,
   hideChatConversationPolicy,
-  muteChatConversationPolicy,
-  readChatMessageNotificationsPolicy,
+  type LoanLogisticsChatResource,
   listChatConversationsPolicy,
-  listChatLinkRequestsPolicy,
-  type OwnChatResource,
-  publishChatKeyPackagesPolicy,
-  putChatArchivePartPolicy,
-  purgeChatDeliveryPolicy,
-  readChatArchivePartPolicy,
+  markChatConversationReadPolicy,
+  muteChatConversationPolicy,
+  readChatContactPolicy,
   readChatConversationPolicy,
-  readChatDirectoryPolicy,
-  readChatInboxPolicy,
-  readChatLinkStatusPolicy,
-  readOwnChatDevicesPolicy,
-  registerChatAccountPolicy,
-  acknowledgeChatNoticePolicy,
-  requestChatLinkPolicy,
-  resetChatAccountPolicy,
-  restartChatGroupsPolicy,
-  revokeChatDevicePolicy,
+  readChatHistoryPolicy,
   sendChatMessagePolicy,
   startChatConversationPolicy,
-  readChatContactPolicy,
   startLoanLogisticsChatPolicy,
-  submitChatCommitPolicy,
 } from "./policies";
 
 const user = testUserActor();
 const deactivated = testUserActor({ accountStatus: "deactivated" });
 const pending = testUserActor({ accountStatus: "pending_registration" });
-const longAgo = new Date(Date.now() - 60 * 60 * 1000);
-const staleSession = testUserActor({
-  authentication: {
-    sessionId: "stale",
-    assurance: "aal1",
-    methods: [{ method: "otp", at: longAgo }],
-  },
-});
 
 function cases<R>(
   policy: Policy<R, void>,
@@ -81,16 +39,10 @@ function cases<R>(
   );
 }
 
-const session = (hasDevice: boolean): ChatSessionResource => ({ hasDevice });
-const own = (hasDevice: boolean, mine: boolean): OwnChatResource => ({
-  hasDevice,
-  own: mine,
-});
 const conversation = (
   overrides: Partial<ChatConversationResource> = {},
 ): ChatConversationResource => ({
   participant: true,
-  hasDevice: true,
   open: true,
   ...overrides,
 });
@@ -101,16 +53,11 @@ const person = (overrides: Partial<ChatStartResource> = {}) => ({
   ...overrides,
 });
 
-/** Account-level actions with no resource of their own. */
-const accountAction = <R>(policy: Policy<R, void>, minimum: boolean) =>
+/** The caller's own list or contacts, with no resource of their own. */
+const accountAction = <R>(policy: Policy<R, void>) =>
   cases<R>(policy, [
     ["an active account", user, undefined as R, "allow"],
-    [
-      "a deactivated account",
-      deactivated,
-      undefined as R,
-      minimum ? "allow" : "account_inactive",
-    ],
+    ["a deactivated account", deactivated, undefined as R, "allow"],
     [
       "an unfinished registration",
       pending,
@@ -120,173 +67,21 @@ const accountAction = <R>(policy: Policy<R, void>, minimum: boolean) =>
     ["anonymous caller", anonymousActor, undefined as R, "unauthenticated"],
   ]);
 
-const ownAction = (
-  policy: Policy<OwnChatResource, void>,
-  needsDevice: boolean,
-  minimum = false,
-) =>
+const readConversation = (policy: Policy<ChatConversationResource, void>) =>
   cases(policy, [
-    ["its own, from a device", user, own(true, true), "allow"],
+    ["a participant", user, conversation(), "allow"],
+    ["a closed one", user, conversation({ open: false }), "allow"],
     [
-      "its own, from a session without a device",
+      "anyone else, administrators and stewards included",
       user,
-      own(false, true),
-      needsDevice ? "forbidden" : "allow",
-    ],
-    ["someone else's or expired", user, own(true, false), "not_found"],
-    [
-      "a deactivated account",
-      deactivated,
-      own(true, true),
-      minimum ? "allow" : "account_inactive",
-    ],
-    ["anonymous caller", anonymousActor, own(true, true), "unauthenticated"],
-  ]);
-
-const sessionAction = (
-  policy: Policy<ChatSessionResource, void>,
-  minimum: boolean,
-) =>
-  cases(policy, [
-    ["a session with a device", user, session(true), "allow"],
-    ["a session without a device", user, session(false), "forbidden"],
-    [
-      "a deactivated account",
-      deactivated,
-      session(true),
-      minimum ? "allow" : "account_inactive",
-    ],
-    ["anonymous caller", anonymousActor, session(true), "unauthenticated"],
-  ]);
-
-/** With the recovery key, from any session of the account. */
-const recoveryAction = (policy: Policy<ChatRecoveryResource, void>) =>
-  cases(policy, [
-    ["an account with a recovery key", user, { exists: true }, "allow"],
-    ["an account without one", user, { exists: false }, "not_found"],
-    [
-      "a deactivated account",
-      deactivated,
-      { exists: true },
-      "account_inactive",
-    ],
-    ["anonymous caller", anonymousActor, { exists: true }, "unauthenticated"],
-  ]);
-
-/** The rules look only at the conversation fields, whatever else is loaded. */
-const readConversation = <R extends ChatConversationResource>(
-  policy: Policy<R, void>,
-) => {
-  const as = (overrides: Partial<ChatConversationResource> = {}) =>
-    conversation(overrides) as R;
-
-  return cases<R>(policy, [
-    ["a participant", user, as(), "allow"],
-    ["a participant without a device", user, as({ hasDevice: false }), "allow"],
-    ["a closed one", user, as({ open: false }), "allow"],
-    ["anyone else", user, as({ participant: false }), "not_found"],
-    ["a deactivated participant", deactivated, as(), "allow"],
-    ["anonymous caller", anonymousActor, as(), "unauthenticated"],
-  ]);
-};
-
-const writeConversation = (policy: Policy<ChatConversationResource, void>) =>
-  cases(policy, [
-    ["a participant's device", user, conversation(), "allow"],
-    [
-      "anyone else",
-      user,
-      conversation({ participant: false, open: false, hasDevice: false }),
+      conversation({ participant: false }),
       "not_found",
     ],
-    [
-      "a session without a device",
-      user,
-      conversation({ hasDevice: false }),
-      "forbidden",
-    ],
-    ["a closed conversation", user, conversation({ open: false }), "forbidden"],
-    [
-      "a deactivated participant",
-      deactivated,
-      conversation(),
-      "account_inactive",
-    ],
+    ["a deactivated participant", deactivated, conversation(), "allow"],
     ["anonymous caller", anonymousActor, conversation(), "unauthenticated"],
   ]);
 
-const systemOnly = (policy: Policy<void, void>, process: string) =>
-  cases(policy, [
-    ["its process", systemActor(process), undefined, "allow"],
-    [
-      "another process",
-      systemActor("notifications.deadlines"),
-      undefined,
-      "forbidden",
-    ],
-    ["a user", user, undefined, "forbidden"],
-  ]);
-
 export const chatMatrices = [
-  accountAction(acknowledgeChatNoticePolicy, false),
-  cases(registerChatAccountPolicy, [
-    ["after confirming the notice", user, { acknowledged: true }, "allow"],
-    [
-      "before confirming the notice",
-      user,
-      { acknowledged: false },
-      "forbidden",
-    ],
-    [
-      "a deactivated account",
-      deactivated,
-      { acknowledged: true },
-      "account_inactive",
-    ],
-    [
-      "an unfinished registration",
-      pending,
-      { acknowledged: true },
-      "registration_required",
-    ],
-    [
-      "anonymous caller",
-      anonymousActor,
-      { acknowledged: true },
-      "unauthenticated",
-    ],
-  ]),
-  cases(resetChatAccountPolicy, [
-    ["right after signing in", user, undefined, "allow"],
-    [
-      "a session from long ago",
-      staleSession,
-      undefined,
-      "reauthentication_required",
-    ],
-    ["a deactivated account", deactivated, undefined, "account_inactive"],
-    ["anonymous caller", anonymousActor, undefined, "unauthenticated"],
-  ]),
-  accountAction(requestChatLinkPolicy, false),
-  ownAction(readChatLinkStatusPolicy, false),
-  ownAction(finishChatLinkPolicy, false),
-  sessionAction(listChatLinkRequestsPolicy, false),
-  ownAction(approveChatLinkPolicy, true),
-  ownAction(declineChatLinkPolicy, true),
-  sessionAction(createChatArchivePolicy, false),
-  ownAction(putChatArchivePartPolicy, true),
-  ownAction(readChatArchivePartPolicy, true),
-  ownAction(deleteChatArchivePolicy, true, true),
-  ownAction(createChatRecoveryKeyPolicy, true),
-  ownAction(backUpChatHistoryPolicy, true),
-  recoveryAction(readChatRecoveryBackupPolicy),
-  recoveryAction(restoreChatAccountPolicy),
-  accountAction(answerChatRecoveryPromptPolicy, false),
-  ownAction(revokeChatDevicePolicy, true, true),
-  ownAction(labelChatDevicePolicy, true),
-  sessionAction(describeChatDevicePolicy, false),
-  accountAction(readOwnChatDevicesPolicy, true),
-  sessionAction(publishChatKeyPackagesPolicy, false),
   cases(startChatConversationPolicy, [
     ["a friend", user, person({ friends: true }), "allow"],
     [
@@ -315,7 +110,7 @@ export const chatMatrices = [
       "unauthenticated",
     ],
   ]),
-  accountAction(readChatContactPolicy, true),
+  accountAction(readChatContactPolicy),
   cases<LoanLogisticsChatResource>(startLoanLogisticsChatPolicy, [
     [
       "a party of an open channel",
@@ -349,16 +144,26 @@ export const chatMatrices = [
     ],
   ]),
   readConversation(readChatConversationPolicy),
-  readConversation(readChatDirectoryPolicy),
+  readConversation(readChatHistoryPolicy),
   readConversation(hideChatConversationPolicy),
   readConversation(muteChatConversationPolicy),
-  readConversation(readChatMessageNotificationsPolicy),
-  accountAction(listChatConversationsPolicy, true),
-  writeConversation(claimChatKeyPackagesPolicy),
-  writeConversation(submitChatCommitPolicy),
-  writeConversation(sendChatMessagePolicy),
-  sessionAction(readChatInboxPolicy, true),
-  sessionAction(acknowledgeChatInboxPolicy, true),
-  systemOnly(purgeChatDeliveryPolicy, chatRetentionProcess),
-  systemOnly(restartChatGroupsPolicy, restoreProcess),
+  readConversation(markChatConversationReadPolicy),
+  accountAction(listChatConversationsPolicy),
+  cases(sendChatMessagePolicy, [
+    ["a participant", user, conversation(), "allow"],
+    [
+      "anyone else",
+      user,
+      conversation({ participant: false, open: false }),
+      "not_found",
+    ],
+    ["a closed conversation", user, conversation({ open: false }), "forbidden"],
+    [
+      "a deactivated participant",
+      deactivated,
+      conversation(),
+      "account_inactive",
+    ],
+    ["anonymous caller", anonymousActor, conversation(), "unauthenticated"],
+  ]),
 ];

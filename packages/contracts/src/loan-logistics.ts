@@ -32,7 +32,7 @@ export const loanLogisticsChannelSchema = z.strictObject({
   /** Null while the channel is open. */
   closedAt: z.iso.datetime().nullable(),
   closeReason: loanLogisticsCloseReasonSchema.nullable(),
-  /** Its encrypted conversation, once one of the parties has started it. */
+  /** Its conversation, once one of the parties has started it. */
   conversationId: chatConversationIdSchema.nullable(),
 });
 
@@ -47,7 +47,7 @@ export const loanLogisticsSchema = z.strictObject({
 });
 
 /**
- * The channel's encrypted conversation (ADR-0010, WP-43): started by either
+ * The channel's conversation in private chat (WP-43): started by either
  * party while the channel is open, and the same one whoever asks again.
  */
 export const startLoanLogisticsChatSchema = z.strictObject({

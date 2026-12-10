@@ -169,40 +169,9 @@ export interface AppCases {
   subject_user_id: string | null;
 }
 
-export interface AppChatAccountKeys {
-  created_at: Generated<Timestamp>;
-  id: Generated<string>;
-  public_key: Buffer;
-  replaced_at: Timestamp | null;
-  user_id: string;
-}
-
-export interface AppChatArchiveParts {
-  archive_id: string;
-  data: Buffer;
-  part: number;
-}
-
-export interface AppChatArchives {
-  completed_at: Timestamp | null;
-  created_at: Generated<Timestamp>;
-  /**
-   * The device that started the archive; its next archive replaces its own unfinished one only.
-   */
-  device_id: string | null;
-  expires_at: Timestamp;
-  id: Generated<string>;
-  link_request_id: string | null;
-  part_count: number;
-  purpose: string;
-  user_id: string;
-}
-
 export interface AppChatConversations {
   created_at: Generated<Timestamp>;
   created_by_user_id: string;
-  epoch: Generated<Int8>;
-  generation: Generated<number>;
   id: Generated<string>;
   kind: string;
   last_activity_at: Generated<Timestamp>;
@@ -212,89 +181,13 @@ export interface AppChatConversations {
   user_low_id: string | null;
 }
 
-export interface AppChatDeliveries {
-  device_id: string;
-  message_id: Int8;
-}
-
-export interface AppChatDeviceLabels {
-  browser: string | null;
-  device_id: string;
-  kind: string | null;
-  name: string | null;
-  system: string | null;
-  updated_at: Generated<Timestamp>;
-}
-
-export interface AppChatDevices {
-  account_key_id: string;
-  certificate_signature: Buffer;
-  created_at: Generated<Timestamp>;
-  device_key: Buffer;
-  id: string;
-  revocation_signature: Buffer | null;
-  revoked_at: Timestamp | null;
-  session_id: string;
-  user_id: string;
-}
-
-export interface AppChatGroupMembers {
-  added_at: Generated<Timestamp>;
-  conversation_id: string;
-  device_id: string;
-  generation: number;
-}
-
-export interface AppChatKeyPackages {
-  created_at: Generated<Timestamp>;
-  device_id: string;
-  expires_at: Timestamp;
-  id: Generated<string>;
-  key_package: Buffer;
-  last_resort: Generated<boolean>;
-}
-
-export interface AppChatLinkRequests {
-  approved_at: Timestamp | null;
-  browser: string | null;
-  /**
-   * HMAC of the request's keys under a key from the secret on the new device's screen (ADR-0010 §5).
-   */
-  commitment: Buffer | null;
-  created_at: Generated<Timestamp>;
-  /**
-   * When an existing device declined the request; it can no longer be approved (ADR-0010 §5).
-   */
-  declined_at: Timestamp | null;
-  device_id: string;
-  device_key: Buffer;
-  expires_at: Timestamp;
-  id: Generated<string>;
-  /**
-   * The kind of device the waiting device says it is; unconfirmed, display only.
-   */
-  kind: string | null;
-  link_key: Buffer;
-  package: Buffer | null;
-  session_id: string;
-  system: string | null;
-  user_id: string;
-}
-
 export interface AppChatMessages {
-  ciphertext: Buffer;
-  content_type: string;
+  body: string;
   conversation_id: string;
   created_at: Generated<Timestamp>;
-  epoch: Int8;
-  generation: number;
-  id: Generated<Int8>;
-}
-
-export interface AppChatNoticeAcknowledgements {
-  acknowledged_at: Generated<Timestamp>;
-  notice: string;
-  user_id: string;
+  id: Generated<string>;
+  position: Generated<Int8>;
+  sender_user_id: string;
 }
 
 export interface AppChatParticipants {
@@ -305,22 +198,10 @@ export interface AppChatParticipants {
    * When the participant muted notifications of new messages here (PS-COM-018); null when not muted.
    */
   muted_at: Timestamp | null;
-  user_id: string;
-}
-
-export interface AppChatRecoveryKeys {
-  account_key_id: string;
-  archive_id: string | null;
-  backed_up_at: Generated<Timestamp>;
-  backup: Buffer;
-  created_at: Generated<Timestamp>;
-  key_id: Buffer;
-  user_id: string;
-}
-
-export interface AppChatRecoveryPrompts {
-  declined_at: Timestamp | null;
-  reminded_at: Timestamp | null;
+  /**
+   * The newest message position this participant has read; shown to no one else (PS-COM-004).
+   */
+  read_position: Generated<Int8>;
   user_id: string;
 }
 
@@ -1305,21 +1186,9 @@ export interface DB {
   "app.case_entry_private_messages": AppCaseEntryPrivateMessages;
   "app.case_participants": AppCaseParticipants;
   "app.cases": AppCases;
-  "app.chat_account_keys": AppChatAccountKeys;
-  "app.chat_archive_parts": AppChatArchiveParts;
-  "app.chat_archives": AppChatArchives;
   "app.chat_conversations": AppChatConversations;
-  "app.chat_deliveries": AppChatDeliveries;
-  "app.chat_device_labels": AppChatDeviceLabels;
-  "app.chat_devices": AppChatDevices;
-  "app.chat_group_members": AppChatGroupMembers;
-  "app.chat_key_packages": AppChatKeyPackages;
-  "app.chat_link_requests": AppChatLinkRequests;
   "app.chat_messages": AppChatMessages;
-  "app.chat_notice_acknowledgements": AppChatNoticeAcknowledgements;
   "app.chat_participants": AppChatParticipants;
-  "app.chat_recovery_keys": AppChatRecoveryKeys;
-  "app.chat_recovery_prompts": AppChatRecoveryPrompts;
   "app.environment_access_restrictions": AppEnvironmentAccessRestrictions;
   "app.environment_membership_answers": AppEnvironmentMembershipAnswers;
   "app.environment_memberships": AppEnvironmentMemberships;

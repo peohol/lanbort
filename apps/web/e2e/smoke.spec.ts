@@ -37,7 +37,7 @@ test("responses carry the security header baseline", async ({ request }) => {
     expect(headers["referrer-policy"]).toBe("no-referrer");
     expect(headers["cross-origin-opener-policy"]).toBe("same-origin");
     expect(headers).not.toHaveProperty("x-powered-by");
-    // No inline script runs without the page's own nonce (ADR-0010 §13).
+    // No inline script runs without the page's own nonce.
     const scripts = headers["content-security-policy"]!.split(";").find(
       (part) => part.trim().startsWith("script-src"),
     )!;

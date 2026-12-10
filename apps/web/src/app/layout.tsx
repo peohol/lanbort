@@ -5,8 +5,8 @@ import { noAttention } from "@lanbort/contracts";
 import { readAttention } from "@lanbort/domain";
 import { Announcer } from "@/components/announcer";
 import { AppShell } from "@/components/app-shell";
+import { ForgetEncryptedChat } from "@/chat/forget-encrypted-chat";
 import { AttentionProvider } from "@/components/attention";
-import { HeaderBoundary } from "@/components/header-boundary";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { NetworkStatus } from "@/components/network-status";
 import { restingNotice } from "@/presentation/account";
@@ -53,11 +53,11 @@ export default async function RootLayout({
     // The chosen theme is on the page from the start, so it never flashes.
     <html lang="nb" data-theme={themeAttribute(theme)}>
       <body>
-        <HeaderBoundary />
         <NavigationProgress />
         <NetworkStatus />
         {signedIn ? (
           <AttentionProvider initial={attention ?? noAttention}>
+            <ForgetEncryptedChat userId={account.userId} />
             <AppShell
               realName={account.realName ?? ""}
               pictureId={account.picture.pictureId}

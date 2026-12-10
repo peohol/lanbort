@@ -24,11 +24,3 @@ export function followedLink(event: MouseEvent): HTMLAnchorElement | null {
 
   return link;
 }
-
-/**
- * Whether the link takes the place of the page it is on in the history.
- * Next.js keeps a link's `replace` to itself, so such a link also says so
- * here, for when it is followed as a new document (`HeaderBoundary`).
- */
-export const replacesPage = (link: HTMLAnchorElement) =>
-  link.dataset.history === "replace";

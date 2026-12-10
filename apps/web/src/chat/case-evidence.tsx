@@ -2,8 +2,8 @@
 
 import {
   type ChatConversation,
+  type ChatMessage,
   caseEntryBodySchema,
-  type PrivateMessageCopy,
   privateMessageCopyLimit,
 } from "@lanbort/contracts";
 import Link from "next/link";
@@ -14,9 +14,6 @@ import { describedBy, Field } from "@/components/field";
 import { useCommand } from "@/components/use-command";
 import { caseHref } from "@/navigation/routes";
 import { chatApi } from "./api";
-import { useChat } from "./chat-provider";
-import { ReadyChat } from "./chat-setup";
-import type { ChatEngine, HistoryEntry } from "./engine";
 import { chatErrorMessage } from "./messages";
 
 const time = (iso: string) =>
@@ -29,31 +26,22 @@ const nameOf = (conversation: ChatConversation) =>
   conversation.others.map((o) => o.realName ?? "Ukjent navn").join(", ") ||
   "Samtale";
 
-/** A message this device has read, with what a copy of it needs. */
-type Readable = HistoryEntry & { text: string; sentAt: string };
-
-const readable = (entry: HistoryEntry): entry is Readable =>
-  entry.text !== null && entry.sentAt !== null && !entry.unsent;
-
 /**
- * WP-46 (PS-COM-013): the participant chooses messages in their own,
- * decrypted history on this device and sends a readable copy of them with
- * an entry in the case. Nothing else of the conversation, and no key,
- * leaves the device; the copy is theirs to vouch for.
+ * WP-46 (PS-COM-013, ADR-0012 §4): the participant chooses messages in one
+ * of their conversations, and the server puts a copy of just those in the
+ * case with what they write. Nothing else of the conversation reaches it.
  */
-function Choose({
-  engine,
+export function CaseEvidence({
   caseId,
   title,
 }: {
-  engine: ChatEngine;
   caseId: string;
   title: string;
 }) {
-  const { userId } = useChat();
   const [conversations, setConversations] = useState<ChatConversation[]>();
   const [conversationId, setConversationId] = useState("");
-  const [history, setHistory] = useState<Readable[]>([]);
+  const [history, setHistory] = useState<ChatMessage[]>([]);
+  const [older, setOlder] = useState(false);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [body, setBody] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -71,16 +59,32 @@ function Choose({
   }, []);
 
   useEffect(() => {
+    if (!conversationId) return;
     let current = true;
-    void (
-      conversationId ? engine.history(conversationId) : Promise.resolve([])
-    ).then((entries) => {
-      if (current) setHistory(entries.filter(readable));
-    });
+    chatApi.history(conversationId).then(
+      (page) => {
+        if (!current) return;
+        setHistory(page.messages);
+        setOlder(page.more);
+      },
+      (error: unknown) => current && setProblem(chatErrorMessage(error)),
+    );
     return () => {
       current = false;
     };
-  }, [engine, conversationId]);
+  }, [conversationId]);
+
+  async function showOlder() {
+    const oldest = history[0]?.position;
+    if (!oldest) return;
+    try {
+      const page = await chatApi.history(conversationId, { before: oldest });
+      setHistory((current) => [...page.messages, ...current]);
+      setOlder(page.more);
+    } catch (error) {
+      setProblem(chatErrorMessage(error));
+    }
+  }
 
   function toggle(id: string, on: boolean) {
     setChosen((before) => {
@@ -104,22 +108,16 @@ function Choose({
       return;
     }
     setProblem(null);
-    const privateMessages: PrivateMessageCopy[] = history
-      .filter((entry) => chosen.has(entry.id))
-      .map((entry) => ({
-        conversationId,
-        messageId: entry.id,
-        senderUserId: entry.own ? userId : (entry.senderUserId ?? ""),
-        sentAt: entry.sentAt,
-        body: entry.text,
-      }));
+    const privateMessages = history
+      .filter((entry) => chosen.has(entry.messageId))
+      .map(({ messageId }) => ({ messageId }));
     void command.run({ body, privateMessages });
   }
 
   const others =
     conversations?.find((each) => each.conversationId === conversationId)
       ?.others ?? [];
-  const sender = (entry: Readable) =>
+  const sender = (entry: ChatMessage) =>
     entry.own
       ? "Deg"
       : (others.find((other) => other.userId === entry.senderUserId)
@@ -132,10 +130,9 @@ function Choose({
         <Link href={caseHref(caseId)}>Tilbake til {title}</Link>
       </p>
       <p>
-        Velg meldinger fra en privat samtale. Saksbehandleren får en lesbar kopi
-        av bare dem, sammen med innlegget ditt, og aldri resten av samtalen.
-        Kopien blir en del av saken, og Lånbort kan ikke bekrefte at den er lik
-        originalen.
+        Velg meldinger fra en av samtalene dine. Saksbehandleren får en kopi av
+        bare dem, sammen med innlegget ditt, og aldri resten av samtalen. Kopien
+        blir en del av saken.
       </p>
       <form onSubmit={submit}>
         <Field id="samtale" label="Samtale">
@@ -144,6 +141,8 @@ function Choose({
             value={conversationId}
             onChange={(event) => {
               setChosen(new Set());
+              setHistory([]);
+              setOlder(false);
               setConversationId(event.target.value);
             }}
             required
@@ -162,20 +161,31 @@ function Choose({
         {conversationId && (
           <fieldset>
             <legend>Meldinger</legend>
-            {history.length === 0 ? (
-              <p className="quiet">
-                Ingen meldinger denne enheten kan lese i samtalen.
+            {older && (
+              <p>
+                <button
+                  type="button"
+                  className="button-quiet"
+                  onClick={() => void showOlder()}
+                >
+                  Vis tidligere meldinger
+                </button>
               </p>
+            )}
+            {history.length === 0 ? (
+              <p className="quiet">Ingen meldinger i samtalen.</p>
             ) : (
               history.map((entry) => (
-                <div key={entry.id} className="checkbox">
+                <div key={entry.messageId} className="checkbox">
                   <input
                     type="checkbox"
-                    id={`melding-${entry.id}`}
-                    checked={chosen.has(entry.id)}
-                    onChange={(event) => toggle(entry.id, event.target.checked)}
+                    id={`melding-${entry.messageId}`}
+                    checked={chosen.has(entry.messageId)}
+                    onChange={(event) =>
+                      toggle(entry.messageId, event.target.checked)
+                    }
                   />
-                  <label htmlFor={`melding-${entry.id}`}>
+                  <label htmlFor={`melding-${entry.messageId}`}>
                     {sender(entry)}, {time(entry.sentAt)}: {entry.text}
                   </label>
                 </div>
@@ -208,19 +218,5 @@ function Choose({
         <ErrorText>{problem ?? command.error}</ErrorText>
       </form>
     </>
-  );
-}
-
-export function CaseEvidence({
-  caseId,
-  title,
-}: {
-  caseId: string;
-  title: string;
-}) {
-  return (
-    <ReadyChat header={<h1>Send inn meldinger</h1>}>
-      {(engine) => <Choose engine={engine} caseId={caseId} title={title} />}
-    </ReadyChat>
   );
 }

@@ -1,8 +1,4 @@
-import {
-  chatLimits,
-  currentChatNotice,
-  type ReturnOutcome,
-} from "@lanbort/contracts";
+import { chatLimits, type ReturnOutcome } from "@lanbort/contracts";
 import { sql } from "kysely";
 import { afterAll, describe, expect, it } from "vitest";
 import type { UserActor } from "../actor";
@@ -13,21 +9,11 @@ import {
   readChatConversation,
   sendChatMessage,
   startChatConversation,
-  submitChatCommit,
 } from "../chat/conversations";
-import { registerChatAccount } from "../chat/devices";
-import { acknowledgeChatNotice } from "../chat/notice";
 import { startLoanLogisticsChat } from "../chat/loan-logistics";
-import { groupIdOf } from "../chat/model";
 import { executeQuery } from "../commands/query";
 import { blockUser, liftUserBlock } from "../social/commands";
 import { connectTestDatabase } from "../testing/database";
-import {
-  encodePrivateMessage,
-  encodeWelcome,
-  testChatAccount,
-  testChatDevice,
-} from "../testing/chat";
 import { commitWhileRacing } from "../testing/races";
 import { loanTestKit } from "../testing/loans";
 import { approveLoanRequest } from "./approval";
@@ -317,23 +303,8 @@ describe("no early closing (PS-COM-007, OD-0020)", () => {
   });
 });
 
-describe("messages (ADR-0010, WP-43)", () => {
+describe("messages (ADR-0012, WP-43)", () => {
   const invalid = { code: "invalid_input" };
-  /** One padding block, and the AEAD tag the server sees on top of it. */
-  const oneBlock = chatLimits.paddedMessageBytes + 16;
-
-  /** Registers a chat device for `actor`'s session; returns its id. */
-  async function chatDevice(actor: UserActor) {
-    const account = testChatAccount(actor.userId);
-    const device = testChatDevice(account);
-    await run(acknowledgeChatNotice, actor, { notice: currentChatNotice });
-    await run(registerChatAccount, actor, {
-      accountKey: account.accountKey,
-      certificate: device.certificate,
-    });
-
-    return device.deviceId;
-  }
 
   const startChat = (actor: UserActor, channelId: string) =>
     run(startLoanLogisticsChat, actor, { channelId });
@@ -344,51 +315,21 @@ describe("messages (ADR-0010, WP-43)", () => {
       input: { conversationId },
     });
 
-  /** `by` starts the group and adds `other`'s device. */
-  const startGroup = (
-    by: UserActor,
-    conversationId: string,
-    otherDeviceId: string,
-  ) =>
-    run(submitChatCommit, by, {
-      conversationId,
-      generation: 1,
-      commit: encodePrivateMessage(groupIdOf(conversationId, 1), 0, "commit"),
-      welcome: encodeWelcome(),
-      addedDeviceIds: [otherDeviceId],
-      removedDeviceIds: [],
-    });
+  const say = (by: UserActor, conversationId: string, text = "Hentes kl. 18") =>
+    run(sendChatMessage, by, { conversationId, text });
 
-  const say = (by: UserActor, conversationId: string, ciphertextBytes = 64) =>
-    run(sendChatMessage, by, {
-      conversationId,
-      generation: 1,
-      ciphertext: encodePrivateMessage(
-        groupIdOf(conversationId, 1),
-        1,
-        "application",
-        ciphertextBytes,
-      ),
-    });
-
-  /** A loan whose parties are blocked, each with a chat device. */
+  /** A loan whose parties are blocked. */
   async function blockedLoan(make: () => ReturnType<typeof reservedLoan>) {
     const loan = await make();
     await block(loan.borrower, loan.owner);
 
-    return {
-      ...loan,
-      lenderDevice: await chatDevice(loan.owner),
-      borrowerDevice: await chatDevice(loan.borrower),
-      channelId: await channelId(loan.owner, loan.loanId),
-    };
+    return { ...loan, channelId: await channelId(loan.owner, loan.loanId) };
   }
 
-  /** The blocked loan's conversation, with both devices in its group. */
+  /** The blocked loan's conversation. */
   async function chattingLoan(make = () => reservedLoan()) {
     const loan = await blockedLoan(make);
     const { conversationId } = await startChat(loan.owner, loan.channelId);
-    await startGroup(loan.owner, conversationId, loan.borrowerDevice);
 
     return { ...loan, conversationId };
   }
@@ -439,15 +380,27 @@ describe("messages (ADR-0010, WP-43)", () => {
     );
   });
 
-  it("takes short messages only: one padding block", async () => {
+  it("takes short messages only", async () => {
     const { owner, borrower, conversationId } = await chattingLoan();
+    const limit = chatLimits.logisticsMessageCharacters;
 
-    expect(await say(borrower, conversationId, oneBlock)).toMatchObject({
-      position: expect.any(String),
-    });
+    expect(
+      await say(borrower, conversationId, "x".repeat(limit)),
+    ).toMatchObject({ position: expect.any(String) });
     await expect(
-      say(owner, conversationId, oneBlock + 1),
+      say(owner, conversationId, "x".repeat(limit + 1)),
     ).rejects.toMatchObject(invalid);
+    // The database holds the same limit, whoever writes.
+    await expect(
+      db
+        .insertInto("app.chat_messages")
+        .values({
+          conversation_id: conversationId,
+          sender_user_id: owner.userId,
+          body: "x".repeat(limit + 1),
+        })
+        .execute(),
+    ).rejects.toThrow();
   });
 
   it("takes nothing more once the loan ends, and stays the parties' to read", async () => {

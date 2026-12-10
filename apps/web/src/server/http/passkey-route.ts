@@ -5,7 +5,7 @@ import {
 } from "@lanbort/domain";
 import { passkeyCommands } from "../runtime";
 import { readJson } from "./body";
-import { stewardsOnly } from "./chat-gate";
+import { stewardsOnly } from "./feature-gate";
 import { route } from "./route";
 
 /**

@@ -1,20 +1,15 @@
 import type { OwnProfilePicture } from "@lanbort/contracts";
-import {
-  getSocialOverview,
-  readOwnChatDevices,
-  takesNewActivity,
-} from "@lanbort/domain";
+import { getSocialOverview, takesNewActivity } from "@lanbort/domain";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChatIcon } from "@/chat/chat-icon";
-import { readersText } from "@/chat/device-names";
 import { Icon } from "@/components/icon";
 import { MenuList, MenuRow } from "@/components/menu-list";
 import { PageHeader } from "@/components/page-header";
 import { ProfilePicture } from "@/components/profile-picture";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Tag } from "@/components/tag";
-import { chatDevicesHref, chatSignOutHref } from "@/navigation/chat";
+import { chatDevicesHref } from "@/navigation/chat";
 import { pilotHref, pilotTasksHref } from "@/navigation/pilot";
 import {
   accountStateHref,
@@ -29,13 +24,8 @@ import {
 } from "@/navigation/routes";
 import { accountStatusLabel } from "@/presentation/account";
 import { themeLabels } from "@/presentation/theme";
-import { chatEnabled } from "@/server/chat-enabled";
 import { getPilotRole } from "@/server/pilot";
-import {
-  pageQuery,
-  pageQueryIfAllowed,
-  requirePageAccount,
-} from "@/server/session";
+import { pageQuery, requirePageAccount } from "@/server/session";
 import { readTheme } from "@/server/theme";
 
 export const metadata: Metadata = { title: "Konto – Lånbort" };
@@ -53,39 +43,16 @@ const pictureReach = ({ pictureId, visibility }: OwnProfilePicture) =>
       }[visibility]
     : "Legg til et profilbilde";
 
-/**
- * The account's devices with private chat, where it may use chat: Mine
- * enheter, and whether this sign-in is told what it loses before it signs
- * out (ADR-0010 §7).
- */
-const ownChatDevices = async () =>
-  (await chatEnabled())
-    ? await pageQueryIfAllowed(readOwnChatDevices, {})
-    : null;
-
 /** «Logg ut», in Konto's menu. */
-function SignOutRow({ chat, userId }: { chat: boolean; userId: string }) {
-  const content = (
-    <>
-      <Icon name="signOut" />
-      <span className="menu-text">
-        <span className="menu-label">Logg ut</span>
-      </span>
-    </>
-  );
-
+function SignOutRow({ userId }: { userId: string }) {
   return (
     <li>
-      {chat ? (
-        // A full page load: the chat pages have their own security headers.
-        <a href={chatSignOutHref} className="menu-row">
-          {content}
-        </a>
-      ) : (
-        <SignOutButton userId={userId} className="menu-row">
-          {content}
-        </SignOutButton>
-      )}
+      <SignOutButton userId={userId} className="menu-row">
+        <Icon name="signOut" />
+        <span className="menu-text">
+          <span className="menu-label">Logg ut</span>
+        </span>
+      </SignOutButton>
     </li>
   );
 }
@@ -100,9 +67,8 @@ function SignOutRow({ chat, userId }: { chat: boolean; userId: string }) {
 export default async function AccountPage() {
   const account = await requirePageAccount();
   const active = takesNewActivity(account.status);
-  const [social, devices, theme, pilot] = await Promise.all([
+  const [social, theme, pilot] = await Promise.all([
     active ? pageQuery(getSocialOverview, {}) : null,
-    ownChatDevices(),
     readTheme(),
     getPilotRole(),
   ]);
@@ -184,23 +150,17 @@ export default async function AccountPage() {
             label="Kontoen din"
             detail={accountStatusLabel(account.status)}
           />
-          {devices && (
-            <MenuRow
-              href={chatDevicesHref}
-              icon={<ChatIcon name="anyDevice" />}
-              label="Mine enheter"
-              detail={readersText(devices)}
-            />
-          )}
+          <MenuRow
+            href={chatDevicesHref}
+            icon={<ChatIcon name="anyDevice" />}
+            label="Mine enheter"
+          />
           <MenuRow
             href={privacyHref}
             icon="lock"
             label="Personvern og sikkerhet"
           />
-          <SignOutRow
-            chat={(devices?.currentDeviceId ?? null) !== null}
-            userId={account.userId}
-          />
+          <SignOutRow userId={account.userId} />
         </MenuList>
       </section>
     </main>

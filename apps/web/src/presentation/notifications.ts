@@ -170,11 +170,6 @@ const refinements: Partial<
   >
 > = {
   "chat.new_messages": (detail) => `${newMessages(detail)} i privat chat`,
-  "chat.device_linked": () => ({
-    title: notificationEmailSubjects["chat.device_linked"],
-    detail:
-      "Enheten kan motta nye meldinger fra nå av. Den får ikke tidligere meldinger automatisk. Var det ikke deg, fjern den i Mine enheter.",
-  }),
   "steward.passkeys_changed": (detail) => ({
     title:
       stewardPasskeyChanges[detail ?? ""] ??
@@ -313,7 +308,6 @@ const contexts: Record<
   object_question: { label: "Ting", icon: "things" },
   object_subscription: { label: "Ting", icon: "things" },
   case: { label: "Sak", icon: "flag" },
-  chat_device: { label: "Konto", icon: "lock" },
   chat_conversation: { label: "Samtaler", icon: "conversations" },
   moderation_measure: { label: "Tiltak", icon: "block" },
   steward_access: { label: "Forvaltning", icon: "lock" },

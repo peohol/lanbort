@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
-import { ChatPages } from "@/app/chat-pages";
-import { AreaTitle } from "@/components/area-title";
+import { requirePageAccount } from "@/server/session";
 
-/** Samtaler (UX-IA-001): private, end-to-end encrypted chat (ADR-0010). */
-export default function ConversationsLayout({
+/** Samtaler (UX-IA-001): private chat, kept on the server (ADR-0012). */
+export default async function ConversationsLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  return (
-    <ChatPages title={<AreaTitle area="conversations" />}>{children}</ChatPages>
-  );
+  await requirePageAccount();
+  return children;
 }

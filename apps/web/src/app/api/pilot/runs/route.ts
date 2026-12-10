@@ -1,6 +1,6 @@
 import { recordPilotRun } from "@lanbort/domain";
 import { appVersion } from "@/server/env";
-import { pilotOnly } from "@/server/http/chat-gate";
+import { pilotOnly } from "@/server/http/feature-gate";
 import { userCommandRoute } from "@/server/http/command-route";
 
 /**

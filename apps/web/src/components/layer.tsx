@@ -37,8 +37,7 @@ const within: Record<LayerId, (href: string) => string | null> = {
  * Opened from the app, the layer lies `over` the screen, which is kept as
  * it was and shut off from the keyboard and assistive technology until the
  * layer closes; focus then returns to what opened it. Reached from outside,
- * as Mine enheter always is (it loads anew, ADR-0010 §13), the layer is the
- * page itself, but looks the same: over the app's own frame, which is shut
+ * as from a link in an e-mail, the layer is the page itself, but looks the same: over the app's own frame, which is shut
  * off the same way.
  */
 export function Layer({
@@ -143,8 +142,7 @@ export function Layer({
   }, [pathname]);
 
   // A plain click on a link stays in the layer where the page opens in it,
-  // and leaves the page under the layer where it was. A link to a page
-  // loaded as a new document is already on its way (`HeaderBoundary`).
+  // and leaves the page under the layer where it was.
   function onClickCapture(event: MouseEvent) {
     const link = followedLink(event.nativeEvent);
     if (!link || event.defaultPrevented) return;

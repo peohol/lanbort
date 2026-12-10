@@ -10,8 +10,8 @@ let cached: { open: boolean; at: number } | undefined;
  * Whether new addresses get an account, or only invited ones can sign in
  * (a closed pilot, PS-NFR-015). Read from the auth provider, which enforces
  * it; the caller says how old an answer it accepts. It chooses the words on
- * the sign-in page and keeps pilot chat closed when Lånbort opens
- * (`chatEnabled`), so a provider that cannot say counts as open, the default.
+ * the sign-in page, so a provider that cannot say counts as open, the
+ * default.
  */
 export async function newAccountsAreOpen(maxAgeMs: number): Promise<boolean> {
   if (cached && cached.at + maxAgeMs > Date.now()) {

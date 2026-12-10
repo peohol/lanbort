@@ -1,6 +1,11 @@
-import { sendChatMessage } from "@lanbort/domain";
-import { userCommandRoute } from "@/server/http/command-route";
-import { chatOnly } from "@/server/http/chat-gate";
+import { readChatHistory, sendChatMessage } from "@lanbort/domain";
+import { userCommandRoute, userQueryRoute } from "@/server/http/command-route";
 
-/** An encrypted message for the group's other devices. */
-export const POST = chatOnly(userCommandRoute(sendChatMessage));
+/**
+ * A page of the conversation's messages, newest first or around a position
+ * (`?before=` / `?after=`), for its participants on any of their devices.
+ */
+export const GET = userQueryRoute(readChatHistory);
+
+/** A message in the conversation (ADR-0012). */
+export const POST = userCommandRoute(sendChatMessage);

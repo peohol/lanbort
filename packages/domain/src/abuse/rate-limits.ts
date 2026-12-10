@@ -48,16 +48,8 @@ export const rateLimits = {
   reports: rule("reports", 20, hours),
   /** Finding and looking up others: search, profiles, environments, relations. */
   lookups: rule("lookups", 150, 5 * minutes),
-  /** Private messages and commits from a chat device (ADR-0010 §9). */
+  /** Private messages (ADR-0012 §2). */
   chatMessages: rule("chat_messages", 600, hours),
-  /** Chat devices, links and key packages: setting up and adding devices. */
-  chatKeys: rule("chat_keys", 120, hours),
-  /** Naming chat devices and saying what they are (display only). */
-  chatLabels: rule("chat_labels", 120, hours),
-  /** Replacing the account key, which shuts out every device (ADR-0010 §8). */
-  chatResets: rule("chat_resets", 3, 24 * hours),
-  /** History archives moved to a new device, part by part (ADR-0010 §5). */
-  chatArchives: rule("chat_archives", 200, hours),
   /**
    * Platform stewards' passkey ceremonies: adding, confirming and removing
    * (ADR-0011). A confirmation is two calls, every 10 minutes at most.

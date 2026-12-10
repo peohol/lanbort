@@ -1,6 +1,6 @@
 import { runPilotReadinessCheck } from "@lanbort/domain";
 import { commandResponse } from "@/server/http/body";
-import { pilotOnly } from "@/server/http/chat-gate";
+import { pilotOnly } from "@/server/http/feature-gate";
 import { route } from "@/server/http/route";
 import { runtimePilotChecks } from "@/server/pilot-readiness";
 

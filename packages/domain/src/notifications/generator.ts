@@ -3,7 +3,6 @@ import type { Kysely } from "kysely";
 import { defineConsumer } from "../outbox/consumer";
 import type { NotificationRule } from "./rule";
 import { caseRules } from "./rules/cases";
-import { chatRules } from "./rules/chat";
 import { loanRules } from "./rules/loans";
 import { moderationRules } from "./rules/moderation";
 import { objectRules } from "./rules/objects";
@@ -18,7 +17,6 @@ export const notificationRules: readonly NotificationRule[] = [
   ...caseRules,
   ...moderationRules,
   ...objectRules,
-  ...chatRules,
   ...stewardRules,
 ];
 

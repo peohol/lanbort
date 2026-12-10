@@ -115,29 +115,33 @@ export const privateMessageCopyLimit = 50;
 export const privateMessagesPerCaseLimit = 200;
 
 /**
- * PS-COM-013 (WP-46, ADR-0010): a readable copy of one private message the
- * party chose in their own history on their device, where it was decrypted.
- * The case gets only what was sent in, never the conversation or a key. The
- * party vouches for it: Lånbort cannot prove that the text, the sender or
- * the time is as it was in the chat.
+ * PS-COM-013 (WP-46, ADR-0012): one private message the party chose to put
+ * before the case. The server copies it from the conversation, after
+ * checking that the party takes part in it; the copy is case data from then
+ * on, and nothing else of the conversation is.
  */
+export const privateMessageChoiceSchema = z.strictObject({
+  messageId: z.uuid(),
+});
+
+export const privateMessageChoicesSchema = z
+  .array(privateMessageChoiceSchema)
+  .min(1)
+  .max(privateMessageCopyLimit)
+  .refine(
+    (chosen) =>
+      new Set(chosen.map((choice) => choice.messageId)).size === chosen.length,
+    { message: "Each message once" },
+  );
+
+/** A copy of a private message in a case, as it was sent. */
 export const privateMessageCopySchema = z.strictObject({
   conversationId: z.uuid(),
   messageId: z.uuid(),
   senderUserId: z.uuid(),
   sentAt: z.iso.datetime(),
-  body: caseEntryBodySchema,
+  body: z.string(),
 });
-
-export const privateMessageCopiesSchema = z
-  .array(privateMessageCopySchema)
-  .min(1)
-  .max(privateMessageCopyLimit)
-  .refine(
-    (copies) =>
-      new Set(copies.map((copy) => copy.messageId)).size === copies.length,
-    { message: "Each message once" },
-  );
 
 /**
  * What a participant writes: their text, and the private messages they
@@ -145,7 +149,7 @@ export const privateMessageCopiesSchema = z
  */
 export const partyStatement = {
   body: caseEntryBodySchema,
-  privateMessages: privateMessageCopiesSchema.optional(),
+  privateMessages: privateMessageChoicesSchema.optional(),
 };
 
 /** PS-COM-010: a member writes to the environment's administrators. */
@@ -402,9 +406,10 @@ export type CaseHandling = z.infer<typeof caseHandlingSchema>;
 export type CaseActionKind = z.infer<typeof caseActionKindSchema>;
 export type CaseQueueReturnReason = z.infer<typeof caseQueueReturnReasonSchema>;
 export type PrivateMessageCopy = z.infer<typeof privateMessageCopySchema>;
+export type PrivateMessageChoice = z.infer<typeof privateMessageChoiceSchema>;
 export type PartyStatement = {
   readonly body: string;
-  readonly privateMessages?: readonly PrivateMessageCopy[] | undefined;
+  readonly privateMessages?: readonly PrivateMessageChoice[] | undefined;
 };
 export type WriteCaseEntry = z.infer<typeof writeCaseEntrySchema>;
 export type CloseCase = z.infer<typeof closeCaseSchema>;

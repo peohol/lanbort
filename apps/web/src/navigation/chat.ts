@@ -1,36 +1,10 @@
 import type { ChatContext } from "@lanbort/contracts";
 import { accountHref } from "./areas";
 
-/**
- * The pages of private chat (WP-43). They get their own, stricter security
- * headers (ADR-0010 §13), so where they are is decided here, once.
- */
+/** The pages of private chat (WP-43, ADR-0012). */
 export const chatHref = "/samtaler";
-/**
- * «Mine enheter» belongs to the account, not to Samtaler, which only says
- * how many devices can read the conversations and leads here.
- */
+/** «Mine enheter» belongs to the account, not to Samtaler. */
 export const chatDevicesHref = `${accountHref}/enheter`;
-/**
- * Back in Mine enheter after declining the device that waited, with what
- * became of it (`declineOutcomes`).
- */
-export const chatDevicesAnsweredHref = (deviceId: string, outcome: string) =>
-  `${chatDevicesHref}?${new URLSearchParams({ avvisning: outcome, enhet: deviceId })}`;
-/** On an existing device: scan or type the code a new device shows. */
-export const chatApproveLinkHref = `${chatDevicesHref}/koble`;
-/** The same, starting with the field for the code instead of the camera. */
-export const chatApproveByCodeHref = `${chatApproveLinkHref}?kode`;
-/** On a new device: show the code and wait for approval. */
-export const chatLinkHref = `${chatHref}/koble`;
-/** Make the recovery key, or a new one (PS-COM-019). */
-export const chatRecoveryKeyHref = `${chatDevicesHref}/gjenopprettingsnokkel`;
-/** When no device with chat is left: restore it with the recovery key (R3). */
-export const chatRestoreHref = `${chatHref}/gjenopprett`;
-/** When no device with chat is left: start chat anew (ADR-0010 §8). */
-export const chatResetHref = `${chatHref}/tilbakestill`;
-/** «Logg ut» on a device with chat: what it loses, first (ADR-0010 §7). */
-export const chatSignOutHref = `${chatHref}/logg-ut`;
 export const chatConversationHref = (conversationId: string) =>
   `${chatHref}/${conversationId}`;
 /**
@@ -45,18 +19,9 @@ export const chatWithHref = (userId: string, context?: ChatContext) =>
       sporsmal: context.questionId,
     }),
   })}`;
-/** «Om samtalen»: the loans, the security code and the personal choices. */
+/** «Om samtalen»: the loans and the personal choices. */
 export const chatAboutHref = (conversationId: string) =>
   `${chatConversationHref(conversationId)}/om`;
-
-/** The chat pages: Samtaler and Mine enheter, each with what lies below it. */
-const chatPageRoots = [chatHref, chatDevicesHref];
-
-/** Whether a path is one of the chat pages. */
-export const isChatPage = (pathname: string) =>
-  chatPageRoots.some(
-    (root) => pathname === root || pathname.startsWith(`${root}/`),
-  );
 
 /** Where Mine enheter was, under Samtaler: old links still lead there. */
 export const movedChatPages = [

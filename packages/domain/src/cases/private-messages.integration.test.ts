@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  type PrivateMessageChoice,
   type PrivateMessageCopy,
   privateMessageCopyLimit,
   privateMessagesPerCaseLimit,
@@ -23,11 +24,11 @@ import {
 import { readCase } from "./queries";
 
 /**
- * WP-46 (PS-COM-013, ADR-0010): a party submits a readable copy of private
- * messages they chose in their own history, decrypted on their device. The
+ * WP-46 (PS-COM-013, ADR-0012 §4): a party chooses private messages from
+ * their own conversations, and the server copies them into the case. The
  * copy is case data from then on and follows what the party wrote; nothing
- * else of the conversation reaches the case, and only a participant can
- * submit one.
+ * else of the conversation reaches the case, and only a participant of both
+ * the case and the conversation can submit one.
  */
 const db = connectTestDatabase();
 afterAll(() => db.destroy());
@@ -69,21 +70,44 @@ async function conversation(a: UserActor, b: UserActor): Promise<string> {
   return id;
 }
 
-/** A message as the party's device has it, sent `minutesAgo` before now. */
-function message(
+/** Messages sent in the conversation, `minutesAgo` before now each. */
+async function sent(
+  conversationId: string,
+  messages: readonly [sender: UserActor, body: string, minutesAgo: number][],
+): Promise<PrivateMessageCopy[]> {
+  const rows = await db
+    .insertInto("app.chat_messages")
+    .values(
+      messages.map(([sender, body, minutesAgo]) => ({
+        conversation_id: conversationId,
+        sender_user_id: sender.userId,
+        body,
+        created_at: new Date(kit.now().getTime() - minutesAgo * 60_000),
+      })),
+    )
+    .returning(["id", "sender_user_id", "created_at", "body"])
+    .execute();
+
+  return rows.map((row) => ({
+    conversationId,
+    messageId: row.id,
+    senderUserId: row.sender_user_id,
+    sentAt: row.created_at.toISOString(),
+    body: row.body,
+  }));
+}
+
+/** One message sent in the conversation. */
+const message = async (
   sender: UserActor,
   body: string,
   minutesAgo: number,
   conversationId: string,
-): PrivateMessageCopy {
-  return {
-    conversationId,
-    messageId: randomUUID(),
-    senderUserId: sender.userId,
-    sentAt: new Date(kit.now().getTime() - minutesAgo * 60_000).toISOString(),
-    body,
-  };
-}
+) => (await sent(conversationId, [[sender, body, minutesAgo]]))[0]!;
+
+/** What the party sends: which messages they chose. */
+const chosen = (...copies: PrivateMessageCopy[]): PrivateMessageChoice[] =>
+  copies.map(({ messageId }) => ({ messageId }));
 
 /** A loan through an environment whose handover the parties dispute. */
 async function disputedLoan() {
@@ -107,13 +131,15 @@ describe("private messages as case documentation (PS-COM-013)", () => {
   it("follow the statement they were submitted with, in the order they were sent", async () => {
     const { loanId, owner, borrower, admin } = await disputedLoan();
     const chat = await conversation(owner, borrower);
-    const later = message(owner, "Jeg kommer ikke i dag.", 30, chat);
-    const earlier = message(borrower, "Er du hjemme kl. 18?", 90, chat);
+    const [earlier, later] = await sent(chat, [
+      [borrower, "Er du hjemme kl. 18?", 90],
+      [owner, "Jeg kommer ikke i dag.", 30],
+    ]);
 
     const { caseId, entryId } = await run(requestLoanMediation, borrower, {
       loanId,
       body: "Utlåner avlyste selv overleveringen, se meldingene.",
-      privateMessages: [later, earlier],
+      privateMessages: chosen(later!, earlier!),
     });
 
     // The handler reads exactly what was submitted, marked as the party's.
@@ -148,6 +174,7 @@ describe("private messages as case documentation (PS-COM-013)", () => {
   it("are submitted only by a participant, never by a handler or an outsider", async () => {
     const { loanId, owner, borrower, admin } = await disputedLoan();
     const chat = await conversation(owner, borrower);
+    const hello = await message(owner, "Hei", 10, chat);
     const { caseId } = await run(requestLoanMediation, borrower, {
       loanId,
       body: "Jeg fikk aldri tingen.",
@@ -159,14 +186,14 @@ describe("private messages as case documentation (PS-COM-013)", () => {
         caseId,
         body: "Her er det de skrev.",
         audience: "parties",
-        privateMessages: [message(owner, "Hei", 10, chat)],
+        privateMessages: chosen(hello),
       }),
     ).rejects.toMatchObject(invalidCopy);
     await expect(
       run(writeCaseEntry, await user(), {
         caseId,
         body: "Se her.",
-        privateMessages: [message(owner, "Hei", 10, chat)],
+        privateMessages: chosen(hello),
       }),
     ).rejects.toMatchObject(notFound);
 
@@ -175,77 +202,70 @@ describe("private messages as case documentation (PS-COM-013)", () => {
     await run(writeCaseEntry, borrower, {
       caseId,
       body: "Dette skrev hun etterpå.",
-      privateMessages: [message(owner, "Den er levert.", 5, chat)],
+      privateMessages: chosen(await message(owner, "Den er levert.", 5, chat)),
     });
     expect(await copiesIn(admin, caseId)).toEqual([
       expect.objectContaining({ body: "Den er levert." }),
     ]);
   });
 
-  it("are refused as a whole when a message cannot be what it claims", async () => {
+  it("are refused as a whole unless every message is from the party's own conversations", async () => {
     const { loanId, owner, borrower } = await disputedLoan();
     const chat = await conversation(owner, borrower);
     const stranger = await user();
-    const theirs = await conversation(owner, stranger);
-    const attempt = (privateMessages: PrivateMessageCopy[]) =>
+    const theirs = await message(
+      owner,
+      "Hei",
+      10,
+      await conversation(owner, stranger),
+    );
+    const ours = await message(owner, "Hei", 10, chat);
+    const attempt = (privateMessages: PrivateMessageChoice[]) =>
       run(requestLoanMediation, borrower, {
         loanId,
         body: "Se meldingene.",
         privateMessages,
       });
 
-    // Sent in the future, by nobody, or the same message twice.
-    await expect(
-      attempt([message(owner, "Snart", -60, chat)]),
-    ).rejects.toMatchObject(invalidCopy);
-    await expect(
-      attempt([
-        { ...message(owner, "Hei", 10, chat), senderUserId: randomUUID() },
-      ]),
-    ).rejects.toMatchObject(invalidCopy);
-
-    // Only from a conversation the party is in, sent by one who is in it:
-    // never naming someone outside it, nor someone else's conversation.
-    await expect(
-      attempt([message(stranger, "Hei", 10, chat)]),
-    ).rejects.toMatchObject(invalidCopy);
-    await expect(
-      attempt([message(owner, "Hei", 10, theirs)]),
-    ).rejects.toMatchObject(invalidCopy);
-    await expect(
-      attempt([message(owner, "Hei", 10, randomUUID())]),
-    ).rejects.toMatchObject(invalidCopy);
-
-    const twice = message(owner, "Hei", 10, chat);
-    await expect(attempt([twice, twice])).rejects.toMatchObject({
+    // Someone else's conversation, or no message at all, even next to one
+    // of the party's own.
+    await expect(attempt(chosen(theirs))).rejects.toMatchObject(invalidCopy);
+    await expect(attempt(chosen(ours, theirs))).rejects.toMatchObject(
+      invalidCopy,
+    );
+    await expect(attempt([{ messageId: randomUUID() }])).rejects.toMatchObject(
+      invalidCopy,
+    );
+    await expect(attempt(chosen(ours, ours))).rejects.toMatchObject({
       code: "invalid_input",
     });
     await expect(attempt([])).rejects.toMatchObject({ code: "invalid_input" });
 
     // Nothing was written, so the party still has their first statement.
     // Identifiers count however they are written.
-    const copy = message(owner, "Hei", 10, chat);
     const { caseId } = await attempt([
-      {
-        ...copy,
-        conversationId: copy.conversationId.toUpperCase(),
-        senderUserId: copy.senderUserId.toUpperCase(),
-      },
+      { messageId: ours.messageId.toUpperCase() },
     ]);
-    expect(await copiesIn(borrower, caseId)).toHaveLength(1);
+    expect(await copiesIn(borrower, caseId)).toEqual([ours]);
   });
 
   it("are bounded per participant and case", async () => {
     const { environmentId, owner, borrower } = await published();
     const chat = await conversation(owner, borrower);
-    const batch = () =>
-      Array.from({ length: privateMessageCopyLimit }, (_, index) =>
-        message(owner, `Melding ${index}`, 60, chat),
+    const batch = async () =>
+      chosen(
+        ...(await sent(
+          chat,
+          Array.from(
+            { length: privateMessageCopyLimit },
+            (_, index) => [owner, `Melding ${index}`, 60] as const,
+          ),
+        )),
       );
     const { caseId } = await run(openEnvironmentContact, borrower, {
       environmentId,
       body: "Se meldingene.",
-      privateMessages: batch(),
+      privateMessages: await batch(),
     });
     const rounds = privateMessagesPerCaseLimit / privateMessageCopyLimit - 1;
 
@@ -253,7 +273,7 @@ describe("private messages as case documentation (PS-COM-013)", () => {
       await run(writeCaseEntry, borrower, {
         caseId,
         body: "Flere meldinger.",
-        privateMessages: batch(),
+        privateMessages: await batch(),
       });
     }
 
@@ -261,7 +281,7 @@ describe("private messages as case documentation (PS-COM-013)", () => {
       run(writeCaseEntry, borrower, {
         caseId,
         body: "Og en til.",
-        privateMessages: [message(owner, "Hei", 10, chat)],
+        privateMessages: chosen(await message(owner, "Hei", 10, chat)),
       }),
     ).rejects.toMatchObject(invalidCopy);
     // Writing without a copy goes on as before.
@@ -270,7 +290,7 @@ describe("private messages as case documentation (PS-COM-013)", () => {
 
   it("go with a report, and stay behind when an administrator escalates it", async () => {
     const { environmentId, admin, owner, borrower } = await published();
-    const threat = message(
+    const threat = await message(
       owner,
       "Du skal få angre på dette.",
       60,
@@ -281,7 +301,7 @@ describe("private messages as case documentation (PS-COM-013)", () => {
       environmentId,
       target: { kind: "user", userId: owner.userId },
       body: "Han truer meg i chatten.",
-      privateMessages: [threat],
+      privateMessages: chosen(threat),
     });
     expect(await copiesIn(admin, caseId)).toEqual([threat]);
     // The user reported never sees the report, nor the copy.
@@ -294,7 +314,7 @@ describe("private messages as case documentation (PS-COM-013)", () => {
       run(escalateReport, admin, {
         caseId,
         body: "Alvorlig trussel.",
-        privateMessages: [threat],
+        privateMessages: chosen(threat),
       }),
     ).rejects.toMatchObject({ code: "invalid_input" });
   });
@@ -305,7 +325,7 @@ describe("private messages as case documentation (PS-COM-013)", () => {
     const { caseId, entryId } = await run(requestLoanMediation, borrower, {
       loanId,
       body: "Se meldingen.",
-      privateMessages: [message(owner, "Hei", 10, chat)],
+      privateMessages: chosen(await message(owner, "Hei", 10, chat)),
     });
 
     await expect(

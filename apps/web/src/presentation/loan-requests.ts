@@ -25,7 +25,7 @@ export const responsibilityDeclaration = [
  * naming who reads it: «Kari», or «Eieren».
  */
 export const requestMessageHelp = (reader: string) =>
-  `${reader} ser meldingen i forespørselen. Den er ikke ende-til-ende-kryptert. Videre prat tar dere i den private samtalen.`;
+  `${reader} ser meldingen i forespørselen. Videre prat tar dere i den private samtalen.`;
 
 /**
  * Why a request ended. The neutral reasons never say who did what
