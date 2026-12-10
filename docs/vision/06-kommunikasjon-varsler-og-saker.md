@@ -254,7 +254,7 @@ Lånbort skal skille tydelig mellom **privat part-til-part-kommunikasjon** og ko
 
 ### Privat chat
 
-Vanlig privat chat mellom to brukere er **privat for deltakerne**, slik man kjenner det fra andre markedsplasser med meldingsfunksjon. Meldingene lagres hos Lånbort, kryptert under overføring og ved lagring, og er tilgjengelige på alle brukerens enheter rett etter innlogging. Bare deltakerne har tilgang i appen, og Lånbort leser dem ikke.
+Vanlig privat chat mellom to brukere er **privat for deltakerne**, slik man kjenner det fra andre markedsplasser med meldingsfunksjon. Meldingene lagres hos Lånbort, kryptert under overføring og ved lagring, og er tilgjengelige på alle brukerens enheter rett etter innlogging. Bare deltakerne har tilgang i appen, og ingen i Lånbort leser dem i vanlig drift.
 
 Det samme gjelder fritekst i samtalen rundt et konkret lån mellom utlåner og låntaker.
 
@@ -331,4 +331,4 @@ En administrator som selv er rapportert av et medlem, eller på annen måte er d
 
 ## Detaljer som fastsettes senere
 
-Konkrete kanalvalg, oppbevaringstider, varslingsstandarder og den kryptografiske implementasjonen fastsettes senere. De produktmessige grensene for kontakt, tilgang, saksansvar og privat kommunikasjon er avklart.
+Konkrete kanalvalg, oppbevaringstider og varslingsstandarder fastsettes senere. De produktmessige grensene for kontakt, tilgang, saksansvar og privat kommunikasjon er avklart.

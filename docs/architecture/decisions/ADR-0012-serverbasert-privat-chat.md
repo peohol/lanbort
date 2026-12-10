@@ -5,8 +5,8 @@
 
 ## Beslutning i korte trekk
 
-- Privat chat er en **vanlig, privat meldingstjeneste**, slik man kjenner den fra for eksempel FINN.no. Meldingene lagres som tekst i databasen og leses av serveren på vegne av samtalens deltakere. Det finnes ingen ende-til-ende-kryptering, ingen chat-enheter og ingen nøkler i nettleseren.
-- **Kryptering under overføring** (TLS overalt) og **ved lagring** gjøres av plattformene: Supabase krypterer databasen, backupene og fillageret (AES-256, nøkler i HSM per prosjekt). Lånbort lager ingen egen kryptografi.
+- Privat chat er en **vanlig, privat meldingstjeneste**, slik man kjenner den fra for eksempel FINN.no. Meldingene lagres som tekst i databasen og hentes av serveren på vegne av samtalens deltakere. Det finnes ingen ende-til-ende-kryptering, ingen chat-enheter og ingen nøkler i nettleseren.
+- **Kryptering under overføring** (TLS overalt) og **ved lagring** gjøres av plattformene: Supabase krypterer databasen, backupene og fillageret (AES-256, med nøkler beskyttet i HSM). Lånbort lager ingen egen kryptografi.
 - **Tilgang** avgjøres på serveren (ADR-0002): bare samtalens deltakere leser og skriver. Miljøadministratorer og plattformforvaltere har ingen vei til private samtaler, og det finnes ikke noe grensesnitt for å lese andres meldinger.
 - Chat virker **med en gang etter vanlig innlogging**, på alle enheter, med hele historikken. Det er ingen aktivering, merknad, kobling av enheter, gjenopprettingsnøkkel eller sikkerhetskode.
 - Reglene som ikke skyldes krypteringen, står: hvem som kan starte en samtale, blokkering, én samtale per personpar, lånelogistikk ved blokkering, personlig skjuling og demping, ingen lesebekreftelser, samlede varsler uten meldingstekst og melding som saksdokumentasjon bare når en part selv velger det.
@@ -25,7 +25,7 @@ Det vi gir opp, er vern mot at noen med tilgang til produksjonsdatabasen eller b
 | `chat_participants` | Deltaker: skjult (PS-COM-009), dempet, sist lest (bare for egne uleste og varsler, aldri vist for den andre, PS-COM-004) |
 | `chat_messages` | Melding: samtale, avsender, tekst, tidspunkt |
 
-Meldingsteksten er ren tekst, høyst 4000 tegn (like langt som et saksinnlegg, så en melding kan legges fram i en sak). En melding i lånelogistikk-kanalen er høyst 500 tegn («korte meldinger», PS-COM-007). En melding kan ikke endres eller slettes enkeltvis i piloten. Chatten har ingen vedlegg (se punkt 7).
+Meldingsteksten er ren tekst, høyst 4000 tegn (like langt som et saksinnlegg, så en melding kan legges fram i en sak). En melding i lånelogistikk-kanalen er høyst 500 tegn («korte meldinger», PS-COM-007). Det tilsvarer omtrent grensen før, som var én krypteringsblokk på om lag 1000 byte. En melding kan ikke endres eller slettes enkeltvis i piloten. Chatten har ingen vedlegg (se punkt 7).
 
 Det finnes ingen enhetstabeller, nøkkeltabeller, leveringskø per enhet, arkiver eller sikkerhetskopier av nøkler. Meldinger lagres én gang og hentes av hver deltaker så mange ganger det trengs.
 
@@ -55,7 +55,7 @@ Det finnes ingen enhetstabeller, nøkkeltabeller, leveringskø per enhet, arkive
 ## 5. Kryptering under overføring og ved lagring
 
 - **Overføring:** HTTPS med HSTS mellom nettleser og app (Vercel), TLS mellom app og database (Supabase).
-- **Lagring:** Supabase krypterer databasevolumer, backuper og Storage med AES-256, med nøkler per prosjekt i HSM ([Supabase Security](https://supabase.com/security), [databehandleravtalen](https://supabase.com/downloads/docs/Supabase+DPA+250314.pdf)).
+- **Lagring:** Supabase krypterer databasevolumer, backuper og Storage med AES-256, med nøkler beskyttet i FIPS 140-2-sertifiserte HSM-er ([Supabase Security](https://supabase.com/security), [databehandleravtalen](https://supabase.com/downloads/docs/Supabase+DPA+250314.pdf)).
 - **Egen backup** (OD-0022): ligger som før i et privat GitHub-repo som bare produkteier har tilgang til, og GitHub krypterer lagringen. En egen krypteringsnøkkel ville måtte ligge på samme sted som gjenopprettingsøvelsen, og ville ikke beskytte mot mer ([backup og gjenoppretting](../../implementation/backup-restore.md)).
 - Lånbort legger ikke på kolonnekryptering eller annen egen kryptografi. Nøklene ville måtte ligge hos serveren som leser meldingene, så det ville gi kompleksitet uten reelt vern.
 
@@ -87,7 +87,7 @@ Serveren hadde ingen meldingstekst; krypterte meldinger fantes bare lokalt på e
 
 ## Hva produktet lover
 
-Teksten i appen sier at meldingene er private mellom deltakerne, at de lagres kryptert hos Lånbort, og at Lånbort ikke leser dem. Den sier ikke at de er ende-til-ende-kryptert.
+Teksten i appen sier at meldingene er private mellom deltakerne, at de lagres kryptert hos Lånbort, og at ingen i Lånbort leser dem i vanlig drift, bare unntaksvis når loven krever det eller en deltaker selv ber om innsyn (punkt 8). Den sier ikke at de er ende-til-ende-kryptert.
 
 ## Konsekvenser
 
