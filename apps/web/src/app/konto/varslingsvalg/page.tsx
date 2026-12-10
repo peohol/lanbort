@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { PreferenceSwitch } from "@/components/preference-switch";
 import { notificationLevelLabels } from "@/presentation/notifications";
-import { chatEnabled } from "@/server/chat-enabled";
 import { pageQuery, requirePageAccount } from "@/server/session";
 
 export const metadata: Metadata = { title: "Varslingsvalg – Lånbort" };
@@ -39,10 +38,6 @@ function ChatMessageChoices({
         />
       ))}
       <p className="help">
-        Sikkerhet for privat chat er påkrevd: varsler om ny enhet og
-        tilbakestilling kan ikke slås av.
-      </p>
-      <p className="help">
         Å slå av varsler endrer ingenting i samtalene. Meldingene kommer
         fortsatt, og ny melding markeres i Samtaler. Én samtale kan også dempes
         fra «Om samtalen».
@@ -54,10 +49,7 @@ function ChatMessageChoices({
 /** Which notifications come where, per level (PS-COM-002, PS-COM-003). */
 export default async function NotificationChoicesPage() {
   await requirePageAccount();
-  const [preferences, chat] = await Promise.all([
-    pageQuery(readNotificationPreferences, {}),
-    chatEnabled(),
-  ]);
+  const preferences = await pageQuery(readNotificationPreferences, {});
 
   return (
     <main>
@@ -84,7 +76,7 @@ export default async function NotificationChoicesPage() {
           )}
         </fieldset>
       ))}
-      {chat && preferences && <ChatMessageChoices preferences={preferences} />}
+      {preferences && <ChatMessageChoices preferences={preferences} />}
     </main>
   );
 }

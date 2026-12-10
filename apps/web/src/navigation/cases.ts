@@ -118,9 +118,8 @@ export const unavailabilityReportHref = (userId: string) =>
   `${casesHref}/mulig-dodsfall/${userId}`;
 
 /**
- * The chat page where a participant chooses private messages to submit to
- * the case (WP-46). Chat pages read the device's own history, so this is
- * one of them (ADR-0010 §13).
+ * The chat page where a participant chooses private messages from their own
+ * conversations to submit to the case (WP-46, ADR-0012 §4).
  */
 export const caseEvidenceHref = (caseId: string) => `${chatHref}/sak/${caseId}`;
 

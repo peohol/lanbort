@@ -85,8 +85,6 @@ export const notificationKinds = {
   "object.question_asked": "action",
   "object.question_replied": "information",
   "object.available": "information",
-  "chat.account_key_reset": "required",
-  "chat.device_linked": "required",
   "chat.new_messages": "information",
   "steward.passkeys_changed": "required",
   "steward.access_ended": "required",
@@ -101,11 +99,9 @@ export type NotificationKind = keyof typeof notificationKinds;
  * Kansellering and forslag til endring; kommende and passert returtid; behov
  * for returavklaring (and its handover counterpart, with the 72-hour
  * deadline); konflikthendelser og vesentlige avvik. This is a rule per kind,
- * not a channel choice. Security events for
- * the account's private chat (a key reset or a newly linked device) go out
- * the same way, under PS-COM-016 and ADR-0010 §§5, 8, and so do changes to a
- * platform steward's passkeys or the end of their role (OD-0023). Other required kinds stay in the app
- * only, until OD-0004 settles the channels per kind and level.
+ * not a channel choice. Changes to a platform steward's passkeys and the end
+ * of their role (OD-0023) go out the same way. Other required kinds stay in
+ * the app only, until OD-0004 settles the channels per kind and level.
  */
 export const emailReserveKinds = [
   "loan.cancelled",
@@ -116,8 +112,6 @@ export const emailReserveKinds = [
   "loan.return_day_passed",
   "loan.return_reported",
   "loan.possession_uncertain",
-  "chat.account_key_reset",
-  "chat.device_linked",
   "steward.passkeys_changed",
   "steward.access_ended",
 ] as const satisfies readonly NotificationKind[];
@@ -131,8 +125,7 @@ export const notificationKindSchema = z.enum(
  * `case` is an administrative case (WP-45), which only its participants and
  * handlers can open. An `object_subscription` target is the recipient's own
  * subscription, so opening it checks again that they still find the object.
- * A `chat_device` is one of the recipient's own chat devices, and a
- * `chat_conversation` one of their private conversations. A `loan_reviews`
+ * A `chat_conversation` is one of their private conversations. A `loan_reviews`
  * target is the reviews on the loan with that id, which only its parties can
  * open (PS-TRUST-003). A `steward_access` target is the recipient's own
  * privileged access as a platform steward (OD-0023), by their user id.
@@ -146,7 +139,6 @@ export const notificationTargetTypes = [
   "case",
   "object_question",
   "object_subscription",
-  "chat_device",
   "chat_conversation",
   "loan_reviews",
   "moderation_measure",

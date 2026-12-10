@@ -8,12 +8,7 @@ import {
   registrationCompleted,
 } from "../account/events";
 import * as caseEvents from "../cases/events";
-import {
-  chatAccountKeyCreated,
-  chatConversationStarted,
-  chatAccountRestored,
-  chatDeviceLinked,
-} from "../chat/events";
+import { chatConversationStarted } from "../chat/events";
 import {
   environmentCreated,
   environmentDetailsUpdated,
@@ -200,11 +195,7 @@ export const restoreLosses: readonly EventDefinition<unknown>[] = [
   ...eventDefinitionsIn(caseEvents),
   ...eventDefinitionsIn(reviewEvents),
   ...eventDefinitionsIn(questionEvents),
-  // Chat identities, linked devices and conversations started after the
-  // backup: every group starts anew after a restore (ADR-0010 §9), so a
-  // lost device or conversation is set up again by the people themselves.
-  chatAccountKeyCreated,
-  chatAccountRestored,
-  chatDeviceLinked,
+  // Conversations started after the backup, and what was said in them
+  // (ADR-0012 §3): the people start them again themselves.
   chatConversationStarted,
 ];

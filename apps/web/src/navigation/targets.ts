@@ -4,7 +4,7 @@ import type {
 } from "@lanbort/contracts";
 import { measureNoticeHref } from "./cases";
 import { passkeysHref } from "./stewardship";
-import { chatConversationHref, chatDevicesHref } from "./chat";
+import { chatConversationHref } from "./chat";
 import {
   caseHref,
   environmentHref,
@@ -46,7 +46,6 @@ const targetPages: Record<NotificationTargetType, Place | null> = {
     anchor: questionAnchor,
   },
   object_subscription: null,
-  chat_device: entryOn(chatDevicesHref, (id) => `enhet-${id}`),
   chat_conversation: {
     href: chatConversationHref,
     anchor: (id) => `samtale-${id}`,

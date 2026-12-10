@@ -16,7 +16,7 @@ import {
 describe("notification levels (PS-COM-003)", () => {
   it("follow from the kind: events in an approved loan are required", () => {
     expect(levelOf("loan.cancelled")).toBe("required");
-    expect(levelOf("chat.device_linked")).toBe("required");
+    expect(levelOf("steward.passkeys_changed")).toBe("required");
     expect(levelOf("loan.return_day_passed")).toBe("required");
     expect(levelOf("loan_request.received")).toBe("action");
     expect(levelOf("social.friend_request_accepted")).toBe("information");
@@ -82,7 +82,11 @@ describe("preferences (PS-COM-002–003)", () => {
       parse({ kind: "chat.new_messages", channel: "email", enabled: true }),
     ).toBe(true);
     expect(
-      parse({ kind: "chat.device_linked", channel: "email", enabled: false }),
+      parse({
+        kind: "steward.passkeys_changed",
+        channel: "email",
+        enabled: false,
+      }),
     ).toBe(false);
     expect(parse({ level: "required", channel: "email", enabled: false })).toBe(
       false,

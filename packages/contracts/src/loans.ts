@@ -77,7 +77,7 @@ export const createLoanRequestSchema = z
     origin: loanRequestOriginSchema,
     start: desiredStartSchema,
     end: desiredEndSchema,
-    /** Optional, and never end-to-end encrypted (PS-LOAN-004, OD-0015). */
+    /** Optional, and seen only by the parties (PS-LOAN-004, OD-0015). */
     message: loanRequestMessageSchema.optional(),
     termsVersion: termsVersionSchema,
     responsibilityDeclarationVersion: z.int().min(1).optional(),
@@ -263,7 +263,7 @@ export const loanRequestSchema = z.strictObject({
   start: desiredStartSchema,
   end: desiredEndSchema,
   /**
-   * Seen only by the parties, and not end-to-end encrypted (PS-LOAN-004).
+   * Seen only by the parties (PS-LOAN-004).
    * Null when the borrower wrote none.
    */
   message: z.string().nullable(),

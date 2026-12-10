@@ -52,8 +52,14 @@ const deletedAccountRemnants = [
     sql`app.friend_invitations where inviter_id = account.id and ended_at is null`,
   ],
   ["friend_codes", sql`app.friend_codes where user_id = account.id`],
-  ["chat_account_keys", sql`app.chat_account_keys where user_id = account.id`],
-  ["chat_devices", sql`app.chat_devices where user_id = account.id`],
+  [
+    "chat_conversations",
+    sql`app.chat_participants as own where own.user_id = account.id and not exists (
+      select 1 from app.chat_participants as other
+      join app.users as other_user on other_user.id = other.user_id
+      where other.conversation_id = own.conversation_id and other_user.status <> 'deleted'
+    )`,
+  ],
   [
     "platform_roles",
     sql`app.platform_role_grants where user_id = account.id and revoked_at is null`,

@@ -43,11 +43,10 @@ describe("notification e-mails (WP-41)", () => {
     ).toContain("slå det av i varslingsvalgene");
   });
 
-  it("say why security notices came, including new chat devices", () => {
+  it("say why security notices came", () => {
     for (const kind of [
-      "chat.account_key_reset",
-      "chat.device_linked",
       "steward.passkeys_changed",
+      "steward.access_ended",
     ] as const) {
       const email = composeNotificationEmail({
         kind,
@@ -59,14 +58,6 @@ describe("notification e-mails (WP-41)", () => {
         "sikkerhetsvarsler om kontoen din alltid sendes på e-post",
       );
     }
-    expect(
-      composeNotificationEmail({
-        kind: "chat.device_linked",
-        level: "required",
-        notificationId,
-        appUrl: "https://lanbort.example",
-      }).subject,
-    ).toBe("En ny enhet er koblet til privat chat");
   });
 
   it("escape what goes into the markup", () => {

@@ -2,25 +2,6 @@
    Only what chat alone needs; cards, buttons, tags and sheets come from
    globals.css. */
 
-/* A sheet's title with its close button beside it. */
-.sheetHeading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.sheetHeading h2 {
-  margin: var(--space-2) 0 var(--space-3);
-}
-
-.roundButton {
-  flex: none;
-  width: var(--target);
-  min-width: var(--target);
-  padding: 0;
-}
-
 /* The list of conversations: one card, a row per person (01). The rows go
    edge to edge, so the open one is coloured all the way to the card's edge. */
 .list {
@@ -119,45 +100,6 @@
 .row :global(.profile-picture),
 .head :global(.profile-picture) {
   --picture-size: 2.75rem;
-}
-
-/* A link that stands on its own as a card row, such as «Mine enheter». */
-.linkCard {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-row);
-  padding: var(--pad-row);
-  color: inherit;
-  text-decoration: none;
-  border-radius: var(--radius-l);
-  box-shadow: inset 0 0 0 1.5px var(--color-border);
-}
-
-.linkCard:hover {
-  background: var(--color-surface);
-}
-
-.linkText {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-
-.linkCard small {
-  font-size: var(--text-s);
-  color: var(--color-muted);
-}
-
-.iconBubble {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  color: var(--color-muted);
-  background: var(--color-sunken);
 }
 
 .sectionHeading {
@@ -312,8 +254,7 @@
   color: var(--color-muted);
 }
 
-/* One line on who can read the messages, with the way to more. */
-.secure,
+/* A quiet line over the messages, such as the way to older ones. */
 .since {
   margin: 0;
   font-size: var(--text-s);
@@ -321,25 +262,11 @@
   text-align: center;
 }
 
-.secure > span > :global(.icon),
 .since > :global(.icon) {
   width: 1rem;
   height: 1rem;
   margin-right: var(--space-1);
   vertical-align: -0.15em;
-}
-
-/* The sheet opened from the line reads like any other. */
-.secure :global(.dialog) {
-  font-size: 1rem;
-  color: var(--color-text);
-  text-align: start;
-}
-
-.secure :global(.button-quiet) {
-  min-height: var(--target);
-  font-size: var(--text-s);
-  vertical-align: middle;
 }
 
 /* A card that says how the conversation stands: offline, closed, a
@@ -444,11 +371,6 @@
   border: 1.5px dashed var(--color-accent);
 }
 
-.unreadable {
-  font-style: italic;
-  color: var(--color-muted);
-}
-
 .meta {
   display: inline-flex;
   align-items: center;
@@ -461,14 +383,6 @@
 .meta :global(.icon) {
   width: 0.9rem;
   height: 0.9rem;
-}
-
-/* An incoming message not verified to be from the one named above. */
-.sender {
-  padding: 0 var(--space-1);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--color-muted);
 }
 
 .waiting .meta {
@@ -551,32 +465,6 @@
   color: var(--color-danger);
 }
 
-/* Om samtalen (04): the security code in groups of five. */
-.code {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  justify-content: center;
-  gap: var(--space-1) var(--space-4);
-  margin: var(--space-2) 0 0;
-  font-family: ui-monospace, monospace;
-  font-size: var(--text-l);
-  font-weight: 700;
-}
-
-@media (max-width: 22rem) {
-  .code {
-    grid-template-columns: repeat(3, auto);
-  }
-}
-
-/* The recovery key as it is typed (R3): like it was shown, in capitals. */
-.recoveryInput {
-  font-family: ui-monospace, monospace;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 .cardList {
   margin: 0;
   padding: 0 var(--space-4);
@@ -627,71 +515,6 @@
   color: var(--color-muted);
 }
 
-/* A first step on a device (05, 08) and a task that waits (10): one card,
-   one main button. */
-.intro {
-  display: grid;
-  gap: var(--gap-card);
-}
-
-.intro h2,
-.intro p {
-  margin: 0;
-}
-
-.intro > :global(.tag) {
-  justify-self: start;
-}
-
-.intro h2 {
-  font-size: var(--text-l);
-}
-
-/* A first step's heading reads as the page's one question (05, 08). */
-.introIcon + h2 {
-  font-size: var(--text-xl);
-}
-
-.introIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  color: var(--color-info-strong);
-  background: var(--color-info-soft);
-}
-
-.centered {
-  justify-self: center;
-  text-align: center;
-}
-
-/* A question with its answer behind it, such as «Har du ingen annen
-   enhet med privat chat?». */
-
-.disclosure summary {
-  min-height: var(--target);
-  color: var(--color-muted);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-
-.disclosure[open] {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--pad-row);
-  background: var(--color-surface);
-  border-radius: var(--radius-l);
-  box-shadow: var(--shadow-raised);
-}
-
-.disclosure p {
-  margin: 0;
-}
-
 /* The new device's steps (09), numbered in circles. */
 .steps {
   display: grid;
@@ -721,41 +544,6 @@
   font-weight: 700;
   border-radius: 50%;
   background: var(--color-sunken);
-}
-
-/* One device: its icon, its name and when it came, and «Fjern» (14). */
-.deviceRow {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-row);
-  padding: var(--pad-row);
-}
-
-.deviceRow small {
-  font-size: var(--text-s);
-  color: var(--color-muted);
-}
-
-/* A device's own buttons: beside it while there is room, under it on a
-   narrow screen. */
-.deviceRow:has(.deviceActions) {
-  flex-wrap: wrap;
-}
-
-.deviceActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-actions);
-  margin-inline-start: auto;
-}
-
-.deviceRow .linkText > :global(.tag) {
-  justify-self: start;
-}
-
-/* A kind of device to choose, with its icon. */
-.kindChoice {
-  gap: var(--space-2);
 }
 
 /* A quiet word beside the way to act, such as on lost devices. */

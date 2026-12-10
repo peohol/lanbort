@@ -9,8 +9,7 @@ import { pageQueryOrNotFound } from "@/server/session";
 export const metadata: Metadata = { title: "Send inn meldinger – Lånbort" };
 
 /**
- * Private messages as documentation in a case (WP-46): a chat page, since
- * only the device's own history can show them (ADR-0010 §13). Only a
+ * Private messages as documentation in a case (WP-46, ADR-0012 §4). Only a
  * participant who may write in the case now gets here.
  */
 export default async function CaseEvidencePage({

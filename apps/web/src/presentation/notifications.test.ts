@@ -20,18 +20,6 @@ describe("what a notification says", () => {
     }
   });
 
-  it("explains the security impact of a new chat device", () => {
-    const { title, detail } = notificationWords({
-      kind: "chat.device_linked",
-      detail: null,
-    });
-
-    expect(title).toBe("En ny enhet er koblet til privat chat");
-    expect(detail).toContain("kan motta nye meldinger");
-    expect(detail).toContain("ikke tidligere meldinger automatisk");
-    expect(detail).toContain("Mine enheter");
-  });
-
   it("names who wrote and how many new messages, never what (PS-COM-018)", () => {
     const about = {
       thing: null,

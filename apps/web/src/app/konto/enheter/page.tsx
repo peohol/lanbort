@@ -1,7 +1,6 @@
 import type { SignedInDevice } from "@lanbort/contracts";
 import { listSignedInDevices } from "@lanbort/domain";
 import type { Metadata } from "next";
-import { ChatIcon } from "@/chat/chat-icon";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Icon } from "@/components/icon";
 import { MenuList, MenuRow } from "@/components/menu-list";
@@ -9,9 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { Tag } from "@/components/tag";
 import { describeUserAgent } from "@/devices/device-detection";
 import { deviceIcon, suggestedName } from "@/devices/device-names";
-import { chatDevicesHref } from "@/navigation/chat";
 import { formatDate, formatShortTime } from "@/presentation/dates";
-import { chatEnabled } from "@/server/chat-enabled";
 import { pageQuery, requirePageAccount } from "@/server/session";
 
 export const metadata: Metadata = { title: "Mine enheter – Lånbort" };
@@ -58,22 +55,6 @@ function SignOutDevice({
 }
 
 /**
- * Until private chat no longer has devices of its own (ADR-0012 §10), the
- * way to them, where chat is on.
- */
-async function ChatDevicesRow() {
-  return (await chatEnabled()) ? (
-    <MenuList>
-      <MenuRow
-        href={chatDevicesHref}
-        icon={<ChatIcon name="anyDevice" />}
-        label="Enheter for privat chat"
-      />
-    </MenuList>
-  ) : null;
-}
-
-/**
  * Mine enheter (ADR-0012 §9): the devices signed in to the account, this
  * one first, and signing out one that is lost or not known. Signing in
  * itself (e-mail code, stewards' passkeys) is as before.
@@ -106,7 +87,6 @@ export default async function SignedInDevicesPage() {
           );
         })}
       </MenuList>
-      <ChatDevicesRow />
     </main>
   );
 }

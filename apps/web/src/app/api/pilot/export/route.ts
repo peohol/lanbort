@@ -2,7 +2,7 @@ import { pilotExportFormatSchema } from "@lanbort/contracts";
 import { DomainError, executeCommand, exportPilot } from "@lanbort/domain";
 import { pilotRunsCsv } from "@/presentation/pilot";
 import { readJson } from "@/server/http/body";
-import { pilotOnly } from "@/server/http/chat-gate";
+import { pilotOnly } from "@/server/http/feature-gate";
 import { route } from "@/server/http/route";
 
 /**

@@ -21,11 +21,6 @@ const serverEnvSchema = z.object({
   NOTIFICATION_EMAIL_FROM: z.string().min(3).optional(),
   APP_URL: z.url().optional(),
   /**
-   * Private chat (WP-43): `true` locally and in CI, `pilot` in the closed
-   * pilot, off otherwise (`chatEnabled`, ADR-0010 §2, PS-COM-023).
-   */
-  CHAT_ENABLED: z.string().optional(),
-  /**
    * Platform stewards' privileged access and the cases only they handle
    * (ADR-0011, OD-0023): off until WebAuthn and the security controls are
    * verified in this deployment; only the exact value `true` turns it on.

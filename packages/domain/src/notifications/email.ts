@@ -75,9 +75,6 @@ export const notificationEmailSubjects = {
   "object.question_asked": "Det er stilt et spørsmål om et objekt du eier",
   "object.question_replied": "Det er kommet et nytt innlegg i en spørsmålstråd",
   "object.available": "Et objekt du abonnerer på er tilgjengelig igjen",
-  "chat.account_key_reset":
-    "Privat chat på kontoen din er tilbakestilt, og tidligere enheter er stengt ute",
-  "chat.device_linked": "En ny enhet er koblet til privat chat",
   "chat.new_messages": "Du har en ny melding i Lånbort",
   "steward.passkeys_changed":
     "Passkeys for plattformforvaltningen din er endret",
@@ -100,8 +97,6 @@ const securityReason =
 
 /** Kinds that always go out by e-mail for another reason than a loan. */
 const kindReasons: Partial<Record<NotificationKind, string>> = {
-  "chat.account_key_reset": securityReason,
-  "chat.device_linked": securityReason,
   "steward.passkeys_changed": securityReason,
   "steward.access_ended": securityReason,
   "chat.new_messages":

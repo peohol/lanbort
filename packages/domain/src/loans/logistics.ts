@@ -23,16 +23,15 @@ import { findLoan } from "./reservations";
  * practical messages about the handover, the return, times, places and the
  * object. The database alone opens and closes it, with the block and the
  * loan: neither party can close it while the loan is in progress, only mute
- * or archive the conversation for themselves (OD-0020). Its messages are
- * end-to-end encrypted in a chat conversation of its own kind
- * (`chat/loan-logistics.ts`), which takes them only while it is open.
+ * or archive the conversation for themselves (OD-0020). Its messages go in
+ * a chat conversation of its own kind (`chat/loan-logistics.ts`), which
+ * takes them only while it is open.
  */
 
 type Db = Kysely<Database>;
 
 /**
- * Whether the channel accepts messages, commits and welcomes from `userId`
- * now (ADR-0010 «WP-44»): `open` or `closed` for one of the two people it
+ * Whether the channel accepts messages from `userId` now (WP-44): `open` or `closed` for one of the two people it
  * joins, null for anyone else, who must get the same `not_found` as for a
  * channel that does not exist. The account standing that keeps what a loan
  * needs (`requireLoanStanding`) is the caller's policy to check.

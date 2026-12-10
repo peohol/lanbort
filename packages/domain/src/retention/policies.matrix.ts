@@ -1,7 +1,7 @@
 import { type Actor, anonymousActor, systemActor } from "../actor";
 import type { PolicyCase } from "../authorization/policy-matrix";
 import { policyMatrix } from "../authorization/policy-matrix";
-import { chatRetentionProcess } from "../chat/policies";
+import { searchIndexProcess } from "../search/policies";
 import type { DenialReason } from "../errors";
 import { testUserActor } from "../testing/actors";
 import { purgeExpiredDataPolicy, retentionProcess } from "./policies";
@@ -21,11 +21,7 @@ const expectCase = (
 export const retentionMatrices = [
   policyMatrix(purgeExpiredDataPolicy, [
     expectCase("the retention process", systemActor(retentionProcess), "allow"),
-    expectCase(
-      "another process",
-      systemActor(chatRetentionProcess),
-      "forbidden",
-    ),
+    expectCase("another process", systemActor(searchIndexProcess), "forbidden"),
     expectCase(
       "a platform steward",
       testUserActor({ platformRoles: ["platform_steward"] }),

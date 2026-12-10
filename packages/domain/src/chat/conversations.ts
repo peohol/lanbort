@@ -1,85 +1,62 @@
 import {
-  acknowledgeChatInboxSchema,
   type ChatContext,
-  chatAcknowledgedSchema,
-  chatClaimedKeyPackagesSchema,
+  type ChatConversation,
   chatContactSchema,
-  chatCommitAcceptedSchema,
   chatConversationListSchema,
   chatConversationStartedSchema,
   chatConversationTargetSchema,
-  chatDirectorySchema,
   chatDoneSchema,
-  chatInboxQuerySchema,
-  chatInboxSchema,
+  chatHistoryQuerySchema,
+  chatHistorySchema,
   chatLimits,
+  chatMessageCharacters,
   chatMessageSentSchema,
   muteChatConversationSchema,
+  readChatConversationSchema,
   sendChatMessageSchema,
   startChatConversationSchema,
-  submitChatCommitSchema,
 } from "@lanbort/contracts";
 import type { Database } from "@lanbort/database";
-import { type Kysely, sql, type Transaction } from "kysely";
+import { type Kysely, sql } from "kysely";
 import { z } from "zod";
 import { rateLimits } from "../abuse/rate-limits";
 import { takesNewActivity } from "../account/model";
 import { accountStatuses, realNames } from "../account/store";
-import { linkIn, type PersonLinks, personLinks } from "../people/queries";
 import type { Actor } from "../actor";
 import { defineCommand } from "../commands/command";
 import { defineQuery } from "../commands/query";
 import { DomainError } from "../errors";
 import { loadLenderScope, visibleToLender } from "../loans/store";
-import { actingUserId } from "../objects/state";
-import { loadQuestion, seesQuestion } from "../questions/store";
 import {
   markChatMessagesRead,
   recordChatMessage,
 } from "../notifications/store";
+import { actingUserId } from "../objects/state";
+import { linkIn, type PersonLinks, personLinks } from "../people/queries";
+import { loadQuestion, seesQuestion } from "../questions/store";
 import { loadPair, lockPair } from "../social/pair";
 import { chatConversationStarted } from "./events";
-import { readPrivateMessage, readWelcome } from "./mls";
-import { conversationKinds, groupIdOf } from "./model";
 import {
-  acknowledgeChatInboxPolicy,
-  claimChatKeyPackagesPolicy,
   hideChatConversationPolicy,
   listChatConversationsPolicy,
+  markChatConversationReadPolicy,
   muteChatConversationPolicy,
   readChatContactPolicy,
   readChatConversationPolicy,
-  readChatDirectoryPolicy,
-  readChatInboxPolicy,
-  readChatMessageNotificationsPolicy,
+  readChatHistoryPolicy,
   sendChatMessagePolicy,
   startChatConversationPolicy,
-  submitChatCommitPolicy,
 } from "./policies";
-import { fromBase64, toBase64 } from "./signatures";
 import {
-  type ChatDeviceRecord,
   type ConversationRecord,
   conversationOpen,
-  currentAccountKey,
-  devicesOf,
-  dropDelivered,
-  groupMembers,
   loadConversation,
-  presentDevice,
-  sessionDevice,
+  type MessageRow,
+  messageColumns,
+  presentMessage,
 } from "./store";
 
 type Db = Kysely<Database>;
-type Tx = Transaction<Database>;
-
-function conflict(message: string): never {
-  throw new DomainError("conflict", message);
-}
-
-function invalid(field: string): never {
-  throw new DomainError("invalid_input", `Invalid ${field}`, [field]);
-}
 
 const orderedPair = (a: string, b: string): [string, string] =>
   a < b ? [a, b] : [b, a];
@@ -198,6 +175,24 @@ async function contactWith(
   };
 }
 
+/** Shows the conversation again in the participant's own list (PS-COM-009). */
+async function showAgain(
+  db: Db,
+  conversationId: string,
+  userId?: string,
+): Promise<void> {
+  let query = db
+    .updateTable("app.chat_participants")
+    .set({ hidden_at: null })
+    .where("conversation_id", "=", conversationId);
+
+  if (userId !== undefined) {
+    query = query.where("user_id", "=", userId);
+  }
+
+  await query.execute();
+}
+
 /**
  * Starts a private conversation with a friend, or with someone whose
  * structured contact the caller received (PS-COM-006). There is one per
@@ -226,13 +221,7 @@ export const startChatConversation = defineCommand({
     const callerId = actingUserId(actor);
 
     if (resource.existing) {
-      await tx
-        .updateTable("app.chat_participants")
-        .set({ hidden_at: null })
-        .where("conversation_id", "=", resource.existing)
-        .where("user_id", "=", callerId)
-        .execute();
-
+      await showAgain(tx, resource.existing, callerId);
       return { conversationId: resource.existing };
     }
 
@@ -293,9 +282,9 @@ export const readChatContact = defineQuery({
 });
 
 /**
- * A conversation as the caller relates to it, loaded inside the deciding
- * transaction. `lock` holds the conversation for update, so its commits and
- * messages are decided one at a time.
+ * A conversation as the caller relates to it. `lock` holds it for update,
+ * so the messages sent in it are decided one at a time. A caller who is not
+ * a participant learns nothing more about it.
  */
 async function loadAccess(
   db: Db,
@@ -308,22 +297,17 @@ async function loadAccess(
     conversation !== null &&
     actor.kind === "user" &&
     conversation.participantIds.includes(actor.userId);
-  const device = participant ? await sessionDevice(db, actor, options) : null;
 
   return {
     participant,
-    hasDevice: device !== null,
     open: participant && (await conversationOpen(db, conversation!, options)),
     conversation: conversation!,
-    device,
   };
 }
 
 const conversationLoad =
-  <I extends { conversationId: string } = { conversationId: string }>(
-    options: { lock?: boolean } = {},
-  ) =>
-  async ({
+  (options: { lock?: boolean } = {}) =>
+  async <I extends { conversationId: string }>({
     tx,
     db,
     actor,
@@ -343,61 +327,117 @@ const othersIn = (conversation: ConversationRecord, viewerId: string) =>
   conversation.participantIds.filter((id) => id !== viewerId);
 
 /**
- * The conversation as one participant sees it, with `links` to the other
- * participants' pages and pictures (from {@link personLinks}).
+ * What only `viewerId` sees of each conversation: their own choices, how
+ * far they have read, the newest message, and how many from the others
+ * they have not read. Three queries for any number of conversations.
  */
-async function presentConversation(
+async function ownViews(
   db: Db,
-  conversation: ConversationRecord,
+  conversationIds: readonly string[],
   viewerId: string,
-  device: ChatDeviceRecord | null,
-  open: boolean,
-  links: PersonLinks,
 ) {
-  const others = othersIn(conversation, viewerId);
-  const [names, members, waiting, participant] = await Promise.all([
-    realNames(db, others),
-    groupMembers(db, conversation.id, conversation.generation),
-    device
-      ? db
-          .selectFrom("app.chat_deliveries as delivery")
-          .innerJoin(
-            "app.chat_messages as message",
-            "message.id",
-            "delivery.message_id",
-          )
-          .select("delivery.message_id")
-          .where("delivery.device_id", "=", device.id)
-          .where("message.conversation_id", "=", conversation.id)
-          .limit(1)
-          .executeTakeFirst()
-      : undefined,
+  if (conversationIds.length === 0) {
+    return new Map<string, ReturnType<typeof emptyView>>();
+  }
+
+  const ids = [...conversationIds];
+  const [own, newest, unread] = await Promise.all([
     db
       .selectFrom("app.chat_participants")
-      .select("muted_at")
-      .where("conversation_id", "=", conversation.id)
+      .select(["conversation_id", "muted_at", "read_position"])
+      .where("conversation_id", "in", ids)
       .where("user_id", "=", viewerId)
-      .executeTakeFirst(),
+      .execute(),
+    db
+      .selectFrom("app.chat_messages as message")
+      .select(messageColumns)
+      .distinctOn("message.conversation_id")
+      .where("message.conversation_id", "in", ids)
+      .orderBy("message.conversation_id")
+      .orderBy("message.position", "desc")
+      .execute(),
+    db
+      .selectFrom("app.chat_messages as message")
+      .innerJoin("app.chat_participants as participant", (join) =>
+        join
+          .onRef("participant.conversation_id", "=", "message.conversation_id")
+          .on("participant.user_id", "=", viewerId),
+      )
+      .select((eb) => [
+        "message.conversation_id",
+        eb.fn.countAll<string>().as("count"),
+      ])
+      .where("message.conversation_id", "in", ids)
+      .where("message.sender_user_id", "<>", viewerId)
+      .whereRef("message.position", ">", "participant.read_position")
+      .groupBy("message.conversation_id")
+      .execute(),
+  ]);
+  const views = new Map(ids.map((id) => [id, emptyView()]));
+
+  for (const row of own) {
+    const view = views.get(row.conversation_id)!;
+    view.muted = row.muted_at !== null;
+    view.readPosition = row.read_position === "0" ? null : row.read_position;
+  }
+
+  for (const row of newest) {
+    views.get(row.conversation_id)!.last = presentMessage(row, viewerId, {
+      cut: true,
+    });
+  }
+
+  for (const row of unread) {
+    views.get(row.conversation_id)!.unread = Number(row.count);
+  }
+
+  return views;
+}
+
+const emptyView = () => ({
+  muted: false,
+  readPosition: null as string | null,
+  last: null as ChatConversation["last"],
+  unread: 0,
+});
+
+/**
+ * The conversations as one participant sees them, with `links` to the
+ * other participants' pages and pictures (from {@link personLinks}).
+ */
+async function presentConversations(
+  db: Db,
+  conversations: readonly { record: ConversationRecord; open: boolean }[],
+  viewerId: string,
+  links: PersonLinks,
+): Promise<ChatConversation[]> {
+  const [names, views] = await Promise.all([
+    realNames(db, [
+      ...new Set(
+        conversations.flatMap(({ record }) => othersIn(record, viewerId)),
+      ),
+    ]),
+    ownViews(
+      db,
+      conversations.map(({ record }) => record.id),
+      viewerId,
+    ),
   ]);
 
-  return {
-    conversationId: conversation.id,
-    kind: conversation.kind,
-    generation: conversation.generation,
-    epoch: Number(conversation.epoch),
-    others: others.map((userId) => ({
+  return conversations.map(({ record, open }) => ({
+    conversationId: record.id,
+    kind: record.kind,
+    others: othersIn(record, viewerId).map((userId) => ({
       userId,
       realName: names.get(userId) ?? null,
       ...linkIn(links, userId),
     })),
-    loanId: conversation.loanLogistics?.loanId ?? null,
+    loanId: record.loanLogistics?.loanId ?? null,
     open,
-    joined: device !== null && members.includes(device.id),
-    waiting: waiting !== undefined,
-    muted: (participant?.muted_at ?? null) !== null,
-    startedAt: conversation.createdAt.toISOString(),
-    lastActivityAt: conversation.lastActivityAt.toISOString(),
-  };
+    ...views.get(record.id)!,
+    startedAt: record.createdAt.toISOString(),
+    lastActivityAt: record.lastActivityAt.toISOString(),
+  }));
 }
 
 export const readChatConversation = defineQuery({
@@ -406,30 +446,27 @@ export const readChatConversation = defineQuery({
   policy: readChatConversationPolicy,
   load: async ({ db, actor, input, now }) => {
     const access = await loadAccess(db, actor, input.conversationId);
-    const present = async (viewerId: string) =>
-      presentConversation(
-        db,
-        access.conversation,
-        viewerId,
-        access.device,
-        access.open,
-        await personLinks(
-          db,
-          viewerId,
-          othersIn(access.conversation, viewerId),
-          now,
-        ),
-      );
+    let presented: ChatConversation | null = null;
 
-    return {
-      resource: {
-        ...access,
-        presented: access.participant
-          ? await present(actingUserId(actor))
-          : null,
-      },
-      context: undefined,
-    };
+    if (access.participant) {
+      const viewerId = actingUserId(actor);
+      presented =
+        (
+          await presentConversations(
+            db,
+            [{ record: access.conversation, open: access.open }],
+            viewerId,
+            await personLinks(
+              db,
+              viewerId,
+              othersIn(access.conversation, viewerId),
+              now,
+            ),
+          )
+        )[0] ?? null;
+    }
+
+    return { resource: { ...access, presented }, context: undefined };
   },
   present: ({ resource }) => resource.presented!,
 });
@@ -470,85 +507,80 @@ export const listChatConversations = defineQuery({
       .orderBy("conversation.id")
       .limit(conversationListSize)
       .execute();
-    const device = await sessionDevice(db, actor);
     const loaded = [];
 
     for (const { id } of rows) {
-      loaded.push((await loadConversation(db, id))!);
+      const record = (await loadConversation(db, id))!;
+      loaded.push({ record, open: await conversationOpen(db, record) });
     }
 
     // Everyone the list names, looked up once for the whole list.
     const links = await personLinks(
       db,
       userId,
-      [
-        ...new Set(
-          loaded.flatMap((conversation) => othersIn(conversation, userId)),
-        ),
-      ],
+      [...new Set(loaded.flatMap(({ record }) => othersIn(record, userId)))],
       now,
     );
-    const conversations = [];
 
-    for (const conversation of loaded) {
-      conversations.push(
-        await presentConversation(
-          db,
-          conversation,
-          userId,
-          device,
-          await conversationOpen(db, conversation),
-          links,
-        ),
-      );
-    }
-
-    return { resource: { conversations }, context: undefined };
+    return {
+      resource: {
+        conversations: await presentConversations(db, loaded, userId, links),
+      },
+      context: undefined,
+    };
   },
   present: ({ resource }) => chatConversationListSchema.parse(resource),
 });
 
 /**
- * Everyone's account key and devices, live and revoked, with their
- * certificates and revocations, and the devices in the current group. The
- * device decides for itself whom to trust (ADR-0010 §3); this is only what
- * the server has.
+ * A page of the conversation's messages, oldest first (ADR-0012 §3). Only
+ * a participant gets any, on whichever of their devices they ask.
  */
-export const readChatDirectory = defineQuery({
-  name: "chat.read_directory",
-  input: chatConversationTargetSchema,
-  policy: readChatDirectoryPolicy,
+export const readChatHistory = defineQuery({
+  name: "chat.read_history",
+  input: chatHistoryQuerySchema,
+  policy: readChatHistoryPolicy,
   load: async ({ db, actor, input }) => {
     const access = await loadAccess(db, actor, input.conversationId);
 
     if (!access.participant) {
-      return { resource: { ...access, directory: null }, context: undefined };
+      return { resource: { ...access, rows: [] }, context: undefined };
     }
 
-    const { conversation } = access;
-    const [devices, members] = await Promise.all([
-      devicesOf(db, conversation.participantIds),
-      groupMembers(db, conversation.id, conversation.generation),
-    ]);
-    const accounts = [];
+    const size = chatLimits.historyPageSize;
+    let query = db
+      .selectFrom("app.chat_messages as message")
+      .select(messageColumns)
+      .where("message.conversation_id", "=", input.conversationId)
+      .limit(size + 1);
 
-    for (const userId of conversation.participantIds) {
-      const key = await currentAccountKey(db, userId);
-      accounts.push({
-        userId,
-        accountKey: key ? toBase64(key.publicKey) : null,
-        devices: devices
-          .filter((device) => device.userId === userId)
-          .map(presentDevice),
-      });
+    if (input.after) {
+      query = query
+        .where("message.position", ">", input.after)
+        .orderBy("message.position", "asc");
+    } else {
+      query = query.orderBy("message.position", "desc");
+
+      if (input.before) {
+        query = query.where("message.position", "<", input.before);
+      }
     }
 
-    return {
-      resource: { ...access, directory: { accounts, members } },
-      context: undefined,
-    };
+    const rows: MessageRow[] = await query.execute();
+
+    return { resource: { ...access, rows }, context: undefined };
   },
-  present: ({ resource }) => chatDirectorySchema.parse(resource.directory),
+  present: ({ resource, actor, input }) => {
+    const viewerId = actingUserId(actor);
+    const page = resource.rows.slice(0, chatLimits.historyPageSize);
+
+    return chatHistorySchema.parse({
+      messages: (input.after ? page : page.reverse()).map((row) =>
+        presentMessage(row, viewerId),
+      ),
+      more: resource.rows.length > chatLimits.historyPageSize,
+    });
+  },
 });
 
 /**
@@ -585,7 +617,7 @@ export const muteChatConversation = defineCommand({
   output: chatDoneSchema,
   policy: muteChatConversationPolicy,
   idempotency: "required",
-  load: conversationLoad<z.infer<typeof muteChatConversationSchema>>(),
+  load: conversationLoad(),
   execute: async ({ tx, actor, input, now }) => {
     await tx
       .updateTable("app.chat_participants")
@@ -599,338 +631,81 @@ export const muteChatConversation = defineCommand({
 });
 
 /**
- * The caller opened the conversation: its notification of new messages is
- * read (PS-COM-018). Only the caller's own notification; nothing is told to
+ * The caller has read the conversation up to a message they were shown, on
+ * any of their devices: what is unread moves on (never back), and the
+ * notification of new messages is read (PS-COM-018). Nothing is told to
  * anyone else (PS-COM-004).
  */
-export const readChatMessageNotifications = defineCommand({
-  name: "chat.read_message_notifications",
-  input: chatConversationTargetSchema,
+export const markChatConversationRead = defineCommand({
+  name: "chat.mark_read",
+  input: readChatConversationSchema,
   output: chatDoneSchema,
-  policy: readChatMessageNotificationsPolicy,
+  policy: markChatConversationReadPolicy,
   idempotency: "none",
   load: conversationLoad(),
   execute: async ({ tx, actor, input, now }) => {
-    await markChatMessagesRead(
-      tx,
-      actingUserId(actor),
-      input.conversationId,
-      now,
-    );
+    const userId = actingUserId(actor);
+
+    if (input.upTo !== null) {
+      // Only as far as a message in this conversation.
+      await sql`
+        update app.chat_participants
+        set read_position = greatest(read_position, coalesce((
+          select max(position) from app.chat_messages
+          where conversation_id = ${input.conversationId}
+            and position <= ${input.upTo}
+        ), 0))
+        where conversation_id = ${input.conversationId}
+          and user_id = ${userId}
+      `.execute(tx);
+    }
+
+    await markChatMessagesRead(tx, userId, input.conversationId, now);
 
     return {};
   },
 });
 
 /**
- * Whether the caller's device may change the group: it is a member, or the
- * group has no live member left, so the caller's device starts it anew.
- */
-function requireMembership(
-  members: readonly string[],
-  device: ChatDeviceRecord,
-): void {
-  if (members.length > 0 && !members.includes(device.id)) {
-    conflict("This device is not in the conversation yet");
-  }
-}
-
-/**
- * One unused key package for each participant device that is not in the
- * group yet, for the caller's device to add them (ADR-0010 §4, §6). Each
- * one-time package is handed out once; when a device has none left, its
- * last-resort package is used.
- */
-export const claimChatKeyPackages = defineCommand({
-  name: "chat.claim_key_packages",
-  input: chatConversationTargetSchema,
-  output: chatClaimedKeyPackagesSchema,
-  policy: claimChatKeyPackagesPolicy,
-  rateLimit: rateLimits.chatKeys,
-  idempotency: "required",
-  load: conversationLoad<z.infer<typeof chatConversationTargetSchema>>({
-    lock: true,
-  }),
-  execute: async ({ tx, resource, now }) => {
-    const { conversation } = resource;
-    const device = resource.device!;
-    const members = await groupMembers(
-      tx,
-      conversation.id,
-      conversation.generation,
-    );
-    requireMembership(members, device);
-
-    const missing = (await devicesOf(tx, conversation.participantIds)).filter(
-      (candidate) =>
-        candidate.revokedAt === null &&
-        candidate.id !== device.id &&
-        !members.includes(candidate.id),
-    );
-    const keyPackages = [];
-
-    for (const candidate of missing) {
-      const { rows } = await sql<{ key_package: Buffer }>`
-        with chosen as (
-          select id, last_resort from app.chat_key_packages
-          where device_id = ${candidate.id} and expires_at > ${now}
-          order by last_resort, created_at
-          limit 1
-          for update skip locked
-        ), used as (
-          delete from app.chat_key_packages
-          where id in (select id from chosen where not last_resort)
-        )
-        select key_package from app.chat_key_packages
-        where id in (select id from chosen)
-      `.execute(tx);
-      const found = rows[0];
-
-      if (found) {
-        keyPackages.push({
-          deviceId: candidate.id,
-          keyPackage: toBase64(found.key_package),
-        });
-      }
-    }
-
-    return { keyPackages };
-  },
-});
-
-/**
- * PS-COM-018: whoever got the message on a device of theirs is told, unless
+ * PS-COM-018: the other participants are told of the new message, unless
  * they muted the conversation. Who writes to whom, and when, is what the
  * server knows already; nothing of the message itself is used.
  */
 async function notifyNewMessage(
-  tx: Tx,
+  tx: Db,
   message: {
-    conversationId: string;
+    conversation: ConversationRecord;
     position: string;
     senderId: string;
-    deviceIds: readonly string[];
     now: Date;
   },
 ): Promise<void> {
-  const [devices, muted] = await Promise.all([
-    tx
-      .selectFrom("app.chat_devices")
-      .select("user_id")
-      .where("id", "in", [...message.deviceIds])
-      .execute(),
-    tx
-      .selectFrom("app.chat_participants")
-      .select("user_id")
-      .where("conversation_id", "=", message.conversationId)
-      .where("muted_at", "is not", null)
-      .execute(),
-  ]);
+  const muted = await tx
+    .selectFrom("app.chat_participants")
+    .select("user_id")
+    .where("conversation_id", "=", message.conversation.id)
+    .where("muted_at", "is not", null)
+    .execute();
   const quiet = new Set([message.senderId, ...muted.map((row) => row.user_id)]);
 
   await recordChatMessage(tx, {
-    conversationId: message.conversationId,
+    conversationId: message.conversation.id,
     messageKey: message.position,
-    recipientIds: [
-      ...new Set(
-        devices.map((row) => row.user_id).filter((id) => !quiet.has(id)),
-      ),
-    ],
+    recipientIds: message.conversation.participantIds.filter(
+      (id) => !quiet.has(id),
+    ),
     occurredAt: message.now,
   });
 }
 
-async function deliver(
-  tx: Tx,
-  message: {
-    conversationId: string;
-    generation: number;
-    epoch: bigint;
-    contentType: "application" | "commit" | "welcome";
-    ciphertext: Uint8Array;
-    now: Date;
-  },
-  recipients: readonly string[],
-): Promise<string | null> {
-  if (recipients.length === 0) {
-    return null;
-  }
-
-  const { id } = await tx
-    .insertInto("app.chat_messages")
-    .values({
-      conversation_id: message.conversationId,
-      generation: message.generation,
-      epoch: message.epoch.toString(),
-      content_type: message.contentType,
-      ciphertext: Buffer.from(message.ciphertext),
-      created_at: message.now,
-    })
-    .returning("id")
-    .executeTakeFirstOrThrow();
-  await tx
-    .insertInto("app.chat_deliveries")
-    .values(recipients.map((device_id) => ({ device_id, message_id: id })))
-    .execute();
-
-  return id;
+function invalid(field: string): never {
+  throw new DomainError("invalid_input", `Invalid ${field}`, [field]);
 }
 
 /**
- * Places a commit in the conversation's order (ADR-0010 §9): it is accepted
- * only for the current epoch, so exactly one commit wins each epoch, and
- * the device that loses fetches the winner and tries again. Its welcome
- * goes to the devices it adds, which must be participants' live devices; removed
- * devices get nothing more. When no live device is left in the group, the
- * caller's device starts a new generation of it.
- */
-export const submitChatCommit = defineCommand({
-  name: "chat.submit_commit",
-  input: submitChatCommitSchema,
-  output: chatCommitAcceptedSchema,
-  policy: submitChatCommitPolicy,
-  rateLimit: rateLimits.chatMessages,
-  idempotency: "required",
-  load: conversationLoad<z.infer<typeof submitChatCommitSchema>>({
-    lock: true,
-  }),
-  execute: async ({ tx, input, resource, now }) => {
-    const { conversation } = resource;
-    const device = resource.device!;
-    let { generation, epoch } = conversation;
-    const members = await groupMembers(tx, conversation.id, generation);
-
-    if (members.length === 0 && input.generation === generation + 1) {
-      generation = input.generation;
-      epoch = 0n;
-    } else if (input.generation !== generation) {
-      conflict("Another generation of the group");
-    } else if (members.length === 0 && epoch !== 0n) {
-      // Every device in the group is gone; its keys went with them.
-      conflict("Start the next generation of the group");
-    }
-
-    const commit = fromBase64(input.commit);
-    const header = readPrivateMessage(commit);
-
-    if (
-      header.contentType !== "commit" ||
-      header.groupId !== groupIdOf(conversation.id, generation)
-    ) {
-      invalid("commit");
-    }
-
-    if (header.epoch !== epoch) {
-      conflict("Another commit won this epoch");
-    }
-
-    requireMembership(members, device);
-
-    const live = new Set(
-      (await devicesOf(tx, conversation.participantIds))
-        .filter((candidate) => candidate.revokedAt === null)
-        .map((candidate) => candidate.id),
-    );
-    const added = input.addedDeviceIds;
-    const removed = input.removedDeviceIds;
-    const welcome = input.welcome === null ? null : fromBase64(input.welcome);
-
-    if (
-      new Set(added).size !== added.length ||
-      added.some(
-        (id) => !live.has(id) || members.includes(id) || id === device.id,
-      )
-    ) {
-      invalid("addedDeviceIds");
-    }
-
-    if ((welcome === null) !== (added.length === 0)) {
-      invalid("welcome");
-    }
-
-    // Only a device the server already shut out (revoked, reset or deleted)
-    // is removed: the commit still takes it out of the MLS group. A live
-    // device stays, so no participant can cut another's device off.
-    if (
-      new Set(removed).size !== removed.length ||
-      removed.some(
-        (id) => id === device.id || added.includes(id) || live.has(id),
-      )
-    ) {
-      invalid("removedDeviceIds");
-    }
-
-    if (welcome !== null) {
-      readWelcome(welcome);
-    }
-
-    await deliver(
-      tx,
-      {
-        conversationId: conversation.id,
-        generation,
-        epoch,
-        contentType: "commit",
-        ciphertext: commit,
-        now,
-      },
-      members.filter((id) => id !== device.id && !removed.includes(id)),
-    );
-
-    if (welcome !== null) {
-      await deliver(
-        tx,
-        {
-          conversationId: conversation.id,
-          generation,
-          epoch: epoch + 1n,
-          contentType: "welcome",
-          ciphertext: welcome,
-          now,
-        },
-        added,
-      );
-    }
-
-    const joining = [...(members.length === 0 ? [device.id] : []), ...added];
-
-    if (joining.length > 0) {
-      await tx
-        .insertInto("app.chat_group_members")
-        .values(
-          joining.map((device_id) => ({
-            conversation_id: conversation.id,
-            generation,
-            device_id,
-            added_at: now,
-          })),
-        )
-        .execute();
-    }
-
-    if (removed.length > 0) {
-      await tx
-        .deleteFrom("app.chat_group_members")
-        .where("conversation_id", "=", conversation.id)
-        .where("generation", "=", generation)
-        .where("device_id", "in", removed)
-        .execute();
-    }
-
-    await tx
-      .updateTable("app.chat_conversations")
-      .set({ generation, epoch: (epoch + 1n).toString() })
-      .where("id", "=", conversation.id)
-      .execute();
-
-    return { generation, epoch: Number(epoch + 1n) };
-  },
-});
-
-/**
- * Passes an encrypted message to the other devices in the group. It must be
- * for the current epoch, so it always follows the commits before it. The
- * server never reads it and records no event for it (ADR-0010 §12).
+ * Sends a message in an open conversation (ADR-0012). A loan logistics
+ * conversation takes only short ones (PS-COM-007). The text is stored once
+ * and never put in an event, a notification or a log (ADR-0012 §6).
  */
 export const sendChatMessage = defineCommand({
   name: "chat.send_message",
@@ -939,165 +714,57 @@ export const sendChatMessage = defineCommand({
   policy: sendChatMessagePolicy,
   rateLimit: rateLimits.chatMessages,
   idempotency: "required",
-  load: conversationLoad<z.infer<typeof sendChatMessageSchema>>({ lock: true }),
+  load: async ({ tx, actor, input }) => ({
+    resource: await loadAccess(tx, actor, input.conversationId, {
+      lock: true,
+    }),
+    context: undefined,
+  }),
   execute: async ({ tx, actor, input, resource, now }) => {
     const { conversation } = resource;
-    const device = resource.device!;
+    const senderId = actingUserId(actor);
 
-    if (input.generation !== conversation.generation) {
-      conflict("Another generation of the group");
+    if (input.text.length > chatMessageCharacters(conversation.kind)) {
+      invalid("text");
     }
 
-    const ciphertext = fromBase64(input.ciphertext);
-    const header = readPrivateMessage(ciphertext);
-    const rules = conversationKinds[conversation.kind];
+    const row = await tx
+      .insertInto("app.chat_messages")
+      .values({
+        conversation_id: conversation.id,
+        sender_user_id: senderId,
+        body: input.text,
+        created_at: now,
+      })
+      .returning(["id", "position", "created_at"])
+      .executeTakeFirstOrThrow();
 
-    if (
-      header.contentType !== "application" ||
-      header.groupId !== groupIdOf(conversation.id, conversation.generation) ||
-      ciphertext.length > rules.maxMessageBytes ||
-      (rules.maxContentBytes !== null &&
-        header.contentBytes > rules.maxContentBytes)
-    ) {
-      invalid("ciphertext");
-    }
-
-    if (header.epoch !== conversation.epoch) {
-      conflict("The group has moved to another epoch");
-    }
-
-    const members = await groupMembers(
-      tx,
-      conversation.id,
-      conversation.generation,
-    );
-
-    if (!members.includes(device.id)) {
-      conflict("This device is not in the conversation yet");
-    }
-
-    const recipients = members.filter((id) => id !== device.id);
-    const position = await deliver(
-      tx,
-      {
-        conversationId: conversation.id,
-        generation: conversation.generation,
-        epoch: conversation.epoch,
-        contentType: "application",
-        ciphertext,
-        now,
-      },
-      recipients,
-    );
-
-    if (position !== null) {
-      await notifyNewMessage(tx, {
-        conversationId: conversation.id,
-        position,
-        senderId: actingUserId(actor),
-        deviceIds: recipients,
-        now,
-      });
-    }
+    await notifyNewMessage(tx, {
+      conversation,
+      position: row.position,
+      senderId,
+      now,
+    });
 
     // A new message shows the conversation again for anyone who removed it
-    // from their list (PS-COM-009).
+    // from their list (PS-COM-009), and the sender has read their own.
     await tx
       .updateTable("app.chat_conversations")
       .set({ last_activity_at: now })
       .where("id", "=", conversation.id)
       .execute();
+    await showAgain(tx, conversation.id);
     await tx
       .updateTable("app.chat_participants")
-      .set({ hidden_at: null })
+      .set({ read_position: row.position })
       .where("conversation_id", "=", conversation.id)
+      .where("user_id", "=", senderId)
       .execute();
 
-    return { position, sentAt: now.toISOString() };
-  },
-});
-
-/**
- * What waits for this session's device, in the server's order: commits,
- * welcomes and messages. Nothing about who has read what (PS-COM-004).
- */
-export const readChatInbox = defineQuery({
-  name: "chat.read_inbox",
-  input: chatInboxQuerySchema,
-  policy: readChatInboxPolicy,
-  load: async ({ db, actor }) => {
-    const device = await sessionDevice(db, actor);
-    const query = db
-      .selectFrom("app.chat_deliveries as delivery")
-      .innerJoin(
-        "app.chat_messages as message",
-        "message.id",
-        "delivery.message_id",
-      )
-      .select([
-        "message.id",
-        "message.conversation_id",
-        "message.generation",
-        "message.content_type",
-        "message.ciphertext",
-        "message.created_at",
-      ])
-      .where("delivery.device_id", "=", device?.id ?? null)
-      .orderBy("message.id")
-      .limit(chatLimits.inboxPageSize + 1);
-
-    const rows = device ? await query.execute() : [];
-
     return {
-      resource: { hasDevice: device !== null, rows },
-      context: undefined,
+      messageId: row.id,
+      position: row.position,
+      sentAt: row.created_at.toISOString(),
     };
-  },
-  present: ({ resource }) =>
-    chatInboxSchema.parse({
-      items: resource.rows.slice(0, chatLimits.inboxPageSize).map((row) => ({
-        position: row.id,
-        conversationId: row.conversation_id,
-        generation: row.generation,
-        type: row.content_type,
-        ciphertext: toBase64(row.ciphertext),
-        sentAt: row.created_at.toISOString(),
-      })),
-      more: resource.rows.length > chatLimits.inboxPageSize,
-    }),
-});
-
-/**
- * The device has handled these items; what no other device still waits
- * for is deleted (ADR-0010 §8). The other participants are
- * never told (PS-COM-004).
- */
-export const acknowledgeChatInbox = defineCommand({
-  name: "chat.acknowledge",
-  input: acknowledgeChatInboxSchema,
-  output: chatAcknowledgedSchema,
-  policy: acknowledgeChatInboxPolicy,
-  idempotency: "none",
-  load: async ({ tx, actor }) => {
-    const device = await sessionDevice(tx, actor, { lock: true });
-
-    return {
-      resource: { hasDevice: device !== null, device },
-      context: undefined,
-    };
-  },
-  execute: async ({ tx, input, resource }) => {
-    const fetched = await tx
-      .deleteFrom("app.chat_deliveries")
-      .where("device_id", "=", resource.device!.id)
-      .where("message_id", "in", input.positions)
-      .returning("message_id")
-      .execute();
-    await dropDelivered(
-      tx,
-      fetched.map((row) => row.message_id),
-    );
-
-    return { acknowledged: fetched.length };
   },
 });

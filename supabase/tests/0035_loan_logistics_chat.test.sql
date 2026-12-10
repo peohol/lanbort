@@ -1,6 +1,6 @@
 begin;
 
-select plan(12);
+select plan(13);
 
 -- Anna (a1) owns the trailer (f1) and approves Bo's (b1) loan (301) and
 -- Cia's (c1) loan (302). Dag (d1) is someone else.
@@ -88,7 +88,7 @@ select pg_temp.approve('00000000-0000-4000-8000-000000000302',
   '00000000-0000-4000-8000-000000000202', '00000000-0000-4000-8000-0000000000c1',
   daterange('2026-11-12', '2026-11-14', '[]'));
 
--- WP-44 on WP-43's delivery service: a logistics channel's conversation.
+-- WP-44 on WP-43's chat (ADR-0012): a logistics channel's conversation.
 -- Bo blocks Anna, which opens loan 301's channel; Cia blocks Anna, and
 -- loan 302's channel closes when Cia cancels the loan.
 insert into app.user_blocks (blocker_id, blocked_id) values
@@ -197,17 +197,24 @@ select throws_ok(
   'a conversation never moves to another channel'
 );
 
-create function pg_temp.deliver()
+create function pg_temp.deliver(body text default 'Hentes kl. 18')
 returns void
 language sql
 as $$
-  insert into app.chat_messages (conversation_id, generation, epoch, content_type, ciphertext)
-  values (pg_temp.conversation(), 1, 0, 'application', '\x01')
+  insert into app.chat_messages (conversation_id, sender_user_id, body)
+  values (pg_temp.conversation(), '00000000-0000-4000-8000-0000000000b1', body)
 $$;
 
 select lives_ok(
   $$ select pg_temp.deliver() $$,
-  'an open channel''s conversation is delivered messages'
+  'an open channel''s conversation takes messages'
+);
+
+select throws_ok(
+  $$ select pg_temp.deliver(repeat('x', 501)) $$,
+  '23001',
+  null,
+  'it takes short messages only'
 );
 
 -- The loan is cancelled, which closes its channel.
@@ -221,12 +228,12 @@ select throws_ok(
   $$ select pg_temp.deliver() $$,
   '23001',
   null,
-  'a closed channel''s conversation is delivered nothing more'
+  'a closed channel''s conversation takes nothing more'
 );
 
 select ok(
   (select count(*) = 1 from app.chat_messages where conversation_id = pg_temp.conversation()),
-  'what was delivered before the channel closed stays until it is fetched'
+  'what was said before the channel closed stays'
 );
 
 select * from finish();

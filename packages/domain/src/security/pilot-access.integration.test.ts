@@ -1,10 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { currentChatNotice } from "@lanbort/contracts";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { UserActor } from "../actor";
 import {
-  acknowledgeChatNotice,
   acceptRoleInvitation,
   approveLoanRequest,
   askObjectQuestion,
@@ -26,11 +24,9 @@ import {
   publishToFriends,
   reportHandover,
   reportToPlatform,
-  registerChatAccount,
   reportUnavailability,
-  requestChatLink,
+  sendChatMessage,
   sendFriendInvitation,
-  createChatArchive,
   requestLoanMediation,
   resolveUserActor,
   setObjectRestriction,
@@ -41,7 +37,6 @@ import {
   uploadProfilePicture,
 } from "../index";
 import { testUserActor } from "../testing/actors";
-import { testChatAccount, testChatDevice } from "../testing/chat";
 import { acquaint } from "../testing/acquaintance";
 import {
   connectAdminTestDatabase,
@@ -56,9 +51,6 @@ import {
   type Outcome,
   reachableByUsers,
 } from "../testing/operations";
-
-/** A link request's commitment; the server stores it as it is (ADR-0010 §5). */
-const linkCommitment = Buffer.alloc(32, 7).toString("base64");
 
 /**
  * WP-70: the authorization and privacy security test that quality gate D
@@ -112,8 +104,6 @@ const resourceKeys = new Set([
   "notificationIds",
   "through",
   "conversationId",
-  "linkRequestId",
-  "archiveId",
   "channelId",
   "pictureId",
   "sessionId",
@@ -155,7 +145,7 @@ const noFiles = {
  * A hidden environment with everything that can live in it: members (one
  * with a profile picture), an object with a co-owner, its publication, a loan with an amendment and a
  * responsibility offer waiting, pending invitations, a case, a question,
- * the lender's chat with the borrower, a pending chat device link, and the
+ * the lender's chat with the borrower, with a message in it, and the
  * loan's logistics channel once the borrower has blocked the lender.
  */
 async function hiddenWorld() {
@@ -250,35 +240,13 @@ async function hiddenWorld() {
     body: "Passer den til en liten bil?",
   });
 
-  const chatAccount = testChatAccount(lender.userId);
-  const chatDevice = testChatDevice(chatAccount);
-  await run(acknowledgeChatNotice, lender, { notice: currentChatNotice });
-  await run(registerChatAccount, lender, {
-    accountKey: chatAccount.accountKey,
-    certificate: chatDevice.certificate,
-  });
   const { conversationId } = await run(startChatConversation, lender, {
     userId: borrower.userId,
     context: { kind: "loan_request", requestId },
   });
-  const linking = testChatDevice(chatAccount);
-  const { linkRequestId } = await run(
-    requestChatLink,
-    {
-      ...lender,
-      authentication: { ...lender.authentication, sessionId: randomUUID() },
-    },
-    {
-      deviceId: linking.deviceId,
-      deviceKey: linking.deviceKey,
-      linkKey: linking.deviceKey,
-      commitment: linkCommitment,
-    },
-  );
-  const { archiveId } = await run(createChatArchive, lender, {
-    purpose: "link",
-    linkRequestId,
-    partCount: 1,
+  await run(sendChatMessage, lender, {
+    conversationId,
+    text: "Når passer det å hente?",
   });
 
   await run(blockUser, borrower, { userId: lender.userId });
@@ -316,9 +284,6 @@ async function hiddenWorld() {
       measureId: randomUUID(),
       questionId,
       conversationId,
-      linkRequestId,
-      chatDeviceId: chatDevice.deviceId,
-      archiveId,
       channelId,
       sessionId: await signedInElsewhere(admin),
       notificationId: randomUUID(),
@@ -351,13 +316,8 @@ const nowhere = (ids: WorldIds): WorldIds =>
 
 const text = "Dette er en melding.";
 
-/**
- * Someone outside every world, whom a chat probe names as the other
- * person, and a device certificate of theirs to approve a link with.
- */
+/** Someone outside every world, whom a chat probe names as the other person. */
 let bystander: UserActor;
-const bystanderAccount = testChatAccount(randomUUID());
-const bystanderDevice = testChatDevice(bystanderAccount);
 beforeAll(async () => {
   bystander = await user();
 });
@@ -825,7 +785,7 @@ const probes: Record<string, (ids: WorldIds) => object> = {
   "moderation.list_measures": (ids) => ({ caseId: ids.caseId }),
   "moderation.read_notice": (ids) => ({ measureId: ids.measureId }),
 
-  // Chat (ADR-0010)
+  // Chat (ADR-0012)
   "chat.start_conversation": (ids) => ({
     userId: bystander.userId,
     context: { kind: "loan_request", requestId: ids.requestId },
@@ -835,74 +795,21 @@ const probes: Record<string, (ids: WorldIds) => object> = {
     context: { kind: "loan_request", requestId: ids.requestId },
   }),
   "chat.read_conversation": (ids) => ({ conversationId: ids.conversationId }),
-  "chat.read_directory": (ids) => ({ conversationId: ids.conversationId }),
+  "chat.read_history": (ids) => ({ conversationId: ids.conversationId }),
   "chat.hide_conversation": (ids) => ({ conversationId: ids.conversationId }),
   "chat.mute_conversation": (ids) => ({
     conversationId: ids.conversationId,
     muted: true,
   }),
-  "chat.read_message_notifications": (ids) => ({
+  "chat.mark_read": (ids) => ({
     conversationId: ids.conversationId,
-  }),
-  "chat.claim_key_packages": (ids) => ({
-    conversationId: ids.conversationId,
-  }),
-  "chat.submit_commit": (ids) => ({
-    conversationId: ids.conversationId,
-    generation: 1,
-    commit: "AAECAw==",
-    welcome: null,
-    addedDeviceIds: [],
-    removedDeviceIds: [],
+    upTo: null,
   }),
   "chat.send_message": (ids) => ({
     conversationId: ids.conversationId,
-    generation: 1,
-    ciphertext: "AAECAw==",
+    text,
   }),
   "chat.start_loan_logistics": (ids) => ({ channelId: ids.channelId }),
-  "chat.read_link_status": (ids) => ({ linkRequestId: ids.linkRequestId }),
-  "chat.finish_link": (ids) => ({ linkRequestId: ids.linkRequestId }),
-  "chat.approve_link": (ids) => ({
-    linkRequestId: ids.linkRequestId,
-    certificate: bystanderDevice.certificate,
-    package: "AAECAw==",
-  }),
-  // The owner's device, renamed from a session of the prober's own.
-  "chat.label_device": (ids) => ({
-    deviceId: ids.chatDeviceId,
-    name: "Min mobil",
-    kind: "mobile",
-  }),
-  // The owner's device: it is looked up among the caller's devices only.
-  "chat.decline_link": (ids) => ({
-    linkRequestId: ids.linkRequestId,
-    deviceId: ids.chatDeviceId,
-  }),
-  "chat.create_archive": (ids) => ({
-    purpose: "link",
-    linkRequestId: ids.linkRequestId,
-    partCount: 1,
-  }),
-  "chat.put_archive_part": (ids) => ({
-    archiveId: ids.archiveId,
-    part: 0,
-    data: "AAAAAAAAAAAAAAAAAAAAAA==",
-  }),
-  "chat.read_archive_part": (ids) => ({ archiveId: ids.archiveId, part: 0 }),
-  "chat.delete_archive": (ids) => ({ archiveId: ids.archiveId }),
-  "chat.create_recovery_key": (ids) => ({
-    archiveId: ids.archiveId,
-    keyId: "AAAAAAAAAAAAAAAAAAAAAA==",
-    backup: Buffer.alloc(32).toString("base64"),
-    replaces: null,
-  }),
-  "chat.back_up_history": (ids) => ({
-    archiveId: ids.archiveId,
-    keyId: "AAAAAAAAAAAAAAAAAAAAAA==",
-    backup: Buffer.alloc(32).toString("base64"),
-    replaces: Buffer.alloc(32).toString("base64"),
-  }),
 
   // Signed-in devices
   "account.sign_out_device": (ids) => ({ sessionId: ids.sessionId }),
@@ -915,29 +822,11 @@ const probes: Record<string, (ids: WorldIds) => object> = {
   "notification.mark_all_read": (ids) => ({ through: ids.notificationId }),
 };
 
-/**
- * Operations aimed at an existing chat device by its id. Elsewhere a device
- * id is the new device's own, or inside a certificate or revocation its
- * account key signed.
- */
-const namesDevice = new Set(["chat.label_device"]);
-
-/**
- * A private message copied into a case (WP-46) quotes its conversation's id
- * as evidence the party vouches for; it reads nothing from the conversation,
- * and the conversation must be one the party is in.
- */
-const namesResource = (operation: Operation, key: string) =>
-  (resourceKeys.has(key) &&
-    !(
-      key === "conversationId" && operation.inputKeys.has("privateMessages")
-    )) ||
-  (key === "deviceId" && namesDevice.has(operation.name));
+const namesResource = (key: string) => resourceKeys.has(key);
 
 const probed = allOperations.filter(
   (operation) =>
-    reachableByUsers(operation) &&
-    [...operation.inputKeys].some((key) => namesResource(operation, key)),
+    reachableByUsers(operation) && [...operation.inputKeys].some(namesResource),
 );
 
 /** Reads only: probing as someone with some access must not change the world. */
@@ -1168,7 +1057,7 @@ async function everythingRead(world: World, actor: UserActor) {
 }
 
 /** The lender's chat with the borrower is theirs, wherever either is now. */
-const chatReads = ["chat.read_conversation", "chat.read_directory"];
+const chatReads = ["chat.read_conversation", "chat.read_history"];
 
 // A party learns that the co-owner's view is not theirs (`forbidden`).
 const loanReads = [

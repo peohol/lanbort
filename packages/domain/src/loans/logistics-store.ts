@@ -21,7 +21,7 @@ export interface LoanLogisticsChannelRecord {
   readonly openedAt: Date;
   readonly closedAt: Date | null;
   readonly closeReason: LoanLogisticsCloseReason | null;
-  /** Its encrypted conversation, once a party started it (WP-43). */
+  /** Its conversation, once a party started it (WP-43). */
   readonly conversationId: string | null;
 }
 
