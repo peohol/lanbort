@@ -5,16 +5,23 @@ import {
   pilotCases,
   pilotPhases,
   pilotPriorities,
+  pilotRetiredTestIds,
   pilotTestIdPattern,
 } from "./pilot-catalogue";
 
 describe("the pilot catalogue", () => {
-  it("has the 98 tests of pilot-testmatrise.md, each once", () => {
+  it("has the 97 tests of pilot-testmatrise.md, each once", () => {
     const ids = pilotCases.map((test) => test.id);
 
-    expect(ids).toHaveLength(98);
+    expect(ids).toHaveLength(97);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.every((id) => pilotTestIdPattern.test(id))).toBe(true);
+  });
+
+  it("never gives a dropped test's id to a new one", () => {
+    const ids = new Set(pilotCases.map((test) => test.id));
+
+    expect(pilotRetiredTestIds.filter((id) => ids.has(id))).toEqual([]);
   });
 
   it("has the area counts of the matrix", () => {
@@ -25,7 +32,7 @@ describe("the pilot catalogue", () => {
           pilotCases.filter((test) => pilotAreaOf(test.id) === area).length,
         ]),
       ),
-    ).toEqual({ A: 11, M: 12, T: 15, L: 20, K: 14, R: 7, D: 10, S: 9 });
+    ).toEqual({ A: 11, M: 12, T: 15, L: 20, K: 13, R: 7, D: 10, S: 9 });
   });
 
   it("plans each test in a phase with a known priority and wording", () => {

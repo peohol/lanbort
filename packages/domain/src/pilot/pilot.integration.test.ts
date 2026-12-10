@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   type PilotCheckStatus,
   type PilotWorkspace,
+  pilotCases,
   pilotRequirementsOf,
 } from "@lanbort/contracts";
 import { EmailSendError } from "@lanbort/email";
@@ -210,8 +211,8 @@ describe("the lead's campaign", () => {
 
     const fresh = await read(readPilotWorkspace, boss);
     expect(fresh.campaign).toMatchObject({ id: campaignId, phase: 0 });
-    expect(fresh.tests).toHaveLength(98);
-    expect(fresh.progress.counts.not_started).toBe(98);
+    expect(fresh.tests).toHaveLength(pilotCases.length);
+    expect(fresh.progress.counts.not_started).toBe(pilotCases.length);
     expect(fresh.participants).toContainEqual(
       expect.objectContaining({
         id: tester.id,
@@ -1249,7 +1250,7 @@ describe("a closed campaign", () => {
     const summary = await run(exportPilot, boss, { kind: "summary" });
     expect(summary).toMatchObject({
       kind: "summary",
-      progress: { total: 98 },
+      progress: { total: pilotCases.length },
       feedback: expect.arrayContaining([{ outcome: "needs_help", count: 1 }]),
     });
     expect(JSON.stringify(summary)).not.toMatch(/P-\d|Hemmelig|Knappen/);

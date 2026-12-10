@@ -74,7 +74,7 @@ Områdene:
 - **Finn:** søk etter ting eller miljøer, med filtrene «Venner» og område. Treff viser ledighet og kontekst.
 - **Lån:** én liste med filtrene «Alle», «Låner» og «Låner bort», gruppert i «Venter på deg», «Pågår og kommende» og «Venter på andre», med avsluttede lån bak en egen rad (UX-IA-006).
 - **Mine ting:** egne og medeide ting med nåstatus og hvem de er synlige for, «Registrer en ting» og arkiverte ting bak en egen rad, uten egen overskrift over tingene, siden sidetittelen sier hva de er.
-- **Samtaler:** én privat samtale per person, med de pågående lånene mellom dere (PS-COM-017), lånelogistikk-kanaler etter blokkering, én per lån (PS-COM-007), og hvor mange enheter som kan lese samtalene, med vei til «Mine enheter» i Konto.
+- **Samtaler:** én privat samtale per person, med de pågående lånene mellom dere (PS-COM-017), og lånelogistikk-kanaler etter blokkering, én per lån (PS-COM-007).
 
 ### UX-IA-009 — Detaljer legges i en stabel i området brukeren startet i
 **Forankring:** UX-P02, UX-P05, UX-P12, UX-P13
@@ -192,10 +192,9 @@ Det skal være åpenbart av siden selv hva slags detalj brukeren er på. Ingen s
 - Konto åpnes fra profilbildet øverst, som har samme plassering i alle fem hovedområder og i detaljer i stabelen. På mobil dekker laget hele skjermen, også bunnmenyen.
 - Det som åpnes fra Konto, for eksempel Venner, Blokkerte, Mine enheter og egne saker, legger seg i Kontos egen stabel. Tilbake navigerer innenfor Konto og navngir forrige ledd («‹ Venner»).
 - En person åpnet fra Konto åpnes på sin egen, selvstendige side utenfor laget. Tilbake fra personen fører til Konto-siden den ble åpnet fra, slik den var.
-- Mine enheter og stegene derfra er sider i privat chat med egne sikkerhetsregler (ADR-0010 punkt 13). De lastes derfor på nytt når de åpnes, og skjermen under lastes på nytt når de lukkes.
 - «Lukk» finnes på alle nivåer i Konto og returnerer til nøyaktig skjermen brukeren kom fra, inkludert område, stabel, filter, utfylte felt og rulleposisjon, som når varslingssenteret lukkes (UX-IA-011).
 - Konto er ikke et steg i områdets stabel, og varselindikatoren vises ikke i Konto. Områdene og varslene nås igjen med «Lukk».
-- På større skjerm er Konto et panel over skjermen brukeren var på. Alle sider i Konto, også Mine enheter, vises i det samme panelet. Åpnes Konto utenfra (lenke, ny fane), eller lastes siden på nytt som Mine enheter gjør, ligger panelet over appens egen ramme med områdene, ikke som en egen smal side (besluttet av Peder 16. oktober 2026). Navigasjonsreglene over gjelder uendret.
+- På større skjerm er Konto et panel over skjermen brukeren var på. Alle sider i Konto, også Mine enheter, vises i det samme panelet. Åpnes Konto utenfra (lenke, ny fane), eller lastes siden på nytt, ligger panelet over appens egen ramme med områdene, ikke som en egen smal side (besluttet av Peder 16. oktober 2026). Navigasjonsreglene over gjelder uendret.
 
 ### UX-IA-021 — Ting vises likt overalt, gruppert etter kategori
 **Forankring:** UX-P04, UX-P16; PS-OBJ-006, PS-OBJ-020; Peder 15. oktober 2026

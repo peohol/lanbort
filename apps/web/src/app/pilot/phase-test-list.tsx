@@ -19,7 +19,7 @@ import styles from "./pilot.module.css";
 /**
  * The tests follow the human journey: first the phase and its purpose, then
  * themes and (only when needed) kinds of tasks. Catalogue codes remain internal.
- * Unfinished phases are folded so the first visit is not a 98-row list.
+ * Unfinished phases are folded so the first visit is not a list of every test.
  */
 export function PhaseTestList({
   tests,

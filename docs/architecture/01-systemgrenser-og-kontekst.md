@@ -9,8 +9,8 @@ Lånbort består logisk av:
 1. **Klient** — nettleserbasert brukergrensesnitt på mobil/desktop.
 2. **Applikasjonsgrense/API** — autorisasjon, validering og orkestrering av domeneoperasjoner.
 3. **Transaksjonell domenedatabase** — autoritativ sannhet for kjerneobjekter og strukturerte hendelser.
-4. **Fil-/medielager** — objektbilder, saksvedlegg og krypterte private vedlegg.
-5. **Privat meldingstjeneste** — lagrer E2EE-ciphertext og nødvendig leveringsmetadata, ikke klartekst.
+4. **Fil-/medielager** — objektbilder og saksvedlegg.
+5. **Privat meldingstjeneste** — lagrer private samtaler og meldinger, som bare deltakerne får lese ([ADR-0012](decisions/ADR-0012-serverbasert-privat-chat.md)).
 6. **Bakgrunnsarbeid** — varsler, e-post, opprydding, tidsfrister og avledede indekser.
 7. **Søk/geografi** — avledet oppdagelsesindeks for tillatte objekter/miljøer.
 8. **Revisjons-/sikkerhetslogging** — formålsbegrensede hendelser med separat tilgang.
@@ -28,7 +28,7 @@ Domenelaget gjør eksplisitte kontroller, mens databasen håndhever invariants s
 Leverandører skal få minst mulig data. Leveringssystemer for e-post/push skal ikke få skjult sosial kontekst de ikke trenger.
 
 ### Privat chat
-Krypteringsgrensen går mellom klientene. Serverkomponenter kan håndtere ciphertext, levering, samtale-ID og begrenset metadata, men ikke ordinær meldingsklartekst.
+Serveren lagrer og leser meldingene på vegne av samtalens deltakere, og tilgangsgrensen går der: bare deltakerne får innholdet, håndhevet av domenepolicyer. Meldingstekst går aldri videre til logger, varsler, e-post eller andre leverandører enn databasen.
 
 ## Ikke i systemgrensen
 

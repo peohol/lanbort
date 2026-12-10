@@ -158,8 +158,8 @@ Gjennomgått 6. oktober 2026. Ingen åpne spørsmål blokkerer UI-arbeidet som h
 ### OD-0057 — Enhetsgodkjenning og gjenoppretting med Vipps
 - **Lag:** Arkitektur
 - **Status:** Åpen
-- **Berører:** PS-USR-016–019, ADR-0007, ADR-0010, ADR-0011
-- **Spørsmål:** Hvordan bekreftes og tilbakekalles en kjent enhet på serveren, også ved synkroniserte passkeys, tap av alle enheter, nytt nettlesermiljø og kobling fra pilot? Hvordan unngås bakdører og brudd i E2EE?
+- **Berører:** PS-USR-016–019, ADR-0007, ADR-0011, ADR-0012
+- **Spørsmål:** Hvordan bekreftes og tilbakekalles en kjent enhet på serveren, også ved synkroniserte passkeys, tap av alle enheter, nytt nettlesermiljø og kobling fra pilot? Hvordan unngås bakdører? (Spørsmålet om brudd i E2EE bortfalt 10. desember 2026, ADR-0012.)
 - **Avhenger av:** Kontroll av Vipps Login, WebAuthn/passkey, Supabase Auth og eksisterende enhetsmodell.
 - **Avklares før:** Vipps-registrering og ordinær passkey-innlogging aktiveres.
 
@@ -181,7 +181,7 @@ Gjennomgått 6. oktober 2026. Ingen åpne spørsmål blokkerer UI-arbeidet som h
 
 ### OD-0056 — Privat chat i den lukkede piloten før den uavhengige gjennomgangen
 - **Lag:** Tverrgående
-- **Status:** Avklart (produkteier, 11. oktober 2026)
+- **Status:** Avklart (produkteier, 11. oktober 2026). **Bortfalt 10. desember 2026** med ende-til-ende-krypteringen ([ADR-0012](architecture/decisions/ADR-0012-serverbasert-privat-chat.md)): det er ingen kryptografisk gjennomgang å gjøre unntak fra, og merknaden og sperren er fjernet. Beslutningen under er historikk.
 - **Berører:** Port C, PS-COM-005, PS-NFR-015, ADR-0010
 - **Beslutning:** Et bevisst, midlertidig unntak fra Port C for den lukkede piloten, ikke en generell sikkerhetsgodkjenning: privat chat slås på for inviterte deltakere etter [risikovurderingen](implementation/chat-pilot-risikovurdering.md), med aktiv bekreftelse fra hver bruker før første gangs bruk ([PS-COM-023](product-spec/05-kommunikasjon-varsler-og-saker.md#ps-com-023--privat-chat-i-piloten-tas-i-bruk-med-åpne-øyne)) og rask avslåing. Den uavhengige kryptografiske gjennomgangen står som krav før bred lansering (Port E). Bygget.
 
@@ -301,11 +301,11 @@ Gjennomgått 6. oktober 2026. Ingen åpne spørsmål blokkerer UI-arbeidet som h
 ### OD-0043 — Varsler om nye meldinger i privat chat
 - **Lag:** Produktspesifikasjon / UX
 - **Status:** Avklart (produkteier, 9. oktober 2026)
-- **Beslutning:** Se [PS-COM-018](product-spec/05-kommunikasjon-varsler-og-saker.md) og ADR-0010 punkt 12. Ett samlet informasjonsvarsel per samtale i appen, med navn og antall, uten innhold eller lån; e-post av som standard og generisk. Bygget 9. oktober 2026.
+- **Beslutning:** Se [PS-COM-018](product-spec/05-kommunikasjon-varsler-og-saker.md) og ADR-0012 punkt 3. Ett samlet informasjonsvarsel per samtale i appen, med navn og antall, uten innhold eller lån; e-post av som standard og generisk. Bygget 9. oktober 2026.
 
 ### OD-0044 — Når gjenopprettingsnøkkelen for privat chat tilbys
 - **Lag:** UX
-- **Status:** Avklart (produkteier, 9. oktober 2026)
+- **Status:** Avklart (produkteier, 9. oktober 2026). **Bortfalt 10. desember 2026:** det finnes ikke lenger gjenopprettingsnøkler (ADR-0012). Beslutningen under er historikk.
 - **Beslutning:** Se [PS-COM-019](product-spec/05-kommunikasjon-varsler-og-saker.md). Én gang etter at privat chat er slått på, varig i Mine enheter, og én diskret påminnelse etter at brukeren har begynt å utveksle meldinger. Bygget 10. oktober 2026.
 
 ### OD-0027 — Formen profilbildet vises i
@@ -340,8 +340,8 @@ Gjennomgått 6. oktober 2026. Ingen åpne spørsmål blokkerer UI-arbeidet som h
 
 ### OD-0005 — Kryptografisk modell for ende-til-ende-kryptert chat
 - **Lag:** Arkitektur
-- **Status:** Avklart
-- **Beslutning:** Se [ADR-0010](architecture/decisions/ADR-0010-e2ee-protokoll-enheter-og-recovery.md).
+- **Status:** Avklart. **Erstattet 10. desember 2026:** chatten er ikke lenger ende-til-ende-kryptert.
+- **Beslutning:** Se [ADR-0010](architecture/decisions/ADR-0010-e2ee-protokoll-enheter-og-recovery.md), erstattet av [ADR-0012](architecture/decisions/ADR-0012-serverbasert-privat-chat.md).
 
 ### OD-0006 — Kategoritaksonomi for objekter
 - **Lag:** Produktspesifikasjon
@@ -376,7 +376,7 @@ Gjennomgått 6. oktober 2026. Ingen åpne spørsmål blokkerer UI-arbeidet som h
 ### OD-0015 — Meldingen i en låneforespørsel og ende-til-ende-kryptering
 - **Lag:** Produktspesifikasjon / Arkitektur
 - **Status:** Avklart (produkteier, 6. oktober 2026)
-- **Beslutning:** Se [PS-LOAN-004](product-spec/04-laneforlop.md) og [PS-COM-005](product-spec/05-kommunikasjon-varsler-og-saker.md). Den valgfrie meldingen er del av den strukturerte forespørselen og krypteres ikke ende-til-ende; den er bare synlig for partene og kopieres ikke til hendelser eller logger. Videre fritekst skjer i E2EE-chat. Bygget i WP-83.
+- **Beslutning:** Se [PS-LOAN-004](product-spec/04-laneforlop.md) og [PS-COM-005](product-spec/05-kommunikasjon-varsler-og-saker.md). Den valgfrie meldingen er del av den strukturerte forespørselen, ikke privat chat; den er bare synlig for partene og kopieres ikke til hendelser eller logger. Videre fritekst skjer i privat chat. Bygget i WP-83. (Ende-til-ende-krypteringen av privat chat ble avviklet 10. desember 2026, ADR-0012.)
 
 ### OD-0020 — Hvem kan stenge lånelogistikk-kanalen tidlig
 - **Lag:** Produktspesifikasjon

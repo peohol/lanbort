@@ -66,7 +66,7 @@ Stresstesten skal holde seg på visjonsnivå. Tekniske mekanismer, konkrete fris
 - **46. Blokkering oppstår under aktiv mekling eller moderering:** saken fortsetter etter saksrollene, mens vanlig direktekontakt fortsatt er blokkert.
 - **47. Bruker rapporterer og blokkerer motpart før overlevering:** rapport, blokkering og lån behandles separat; reservasjonen består til en part kansellerer eller et konkret modereringstiltak griper inn.
 - **48. Moderering som stanset et reservert lån oppheves senere:** den gamle reservasjonen gjenoppstår ikke automatisk; nytt lån krever ny avtale.
-- **49. Ende-til-ende-kryptert melding brukes som dokumentasjon:** parten må uttrykkelig sende inn en kopi eller representasjon; den innsendte kopien blir saksdata uten at resten av chatten åpnes.
+- **49. Privat melding brukes som dokumentasjon:** parten må uttrykkelig sende inn en kopi eller representasjon; den innsendte kopien blir saksdata uten at resten av chatten åpnes.
 - **50. Innsender av saksdokumentasjon sletter kontoen:** allerede innsendt materiale følger sakens legitime oppbevaringsbehov og forsvinner ikke automatisk; identitet reduseres når mulig.
 - **51. Faktisk feil i en sak må korrigeres:** korrigeringen legges til som en ny sporbar hendelse; tidligere registrering omskrives ikke stille.
 - **52. Venner initierer lån gjennom et miljø:** opprinnelsen bestemmes av hvordan forespørselen faktisk ble opprettet; miljøbasert forespørsel forblir miljøbasert selv om partene også er venner.

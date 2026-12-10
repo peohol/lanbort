@@ -12,7 +12,7 @@ De tre lagene er konsistente på de viktigste grensene:
 - kontinuitet for etablerte forpliktelser uten å gjenåpne generell sosial tilgang
 - nøytrale uavklart-tilstander fremfor automatisk skyld
 - backend-håndhevet autorisasjon og transaksjonell konsistens
-- privat E2EE-chat adskilt fra strukturerte avtalehendelser og serverlesbare saker
+- privat chat, bare for deltakerne, adskilt fra strukturerte avtalehendelser og saker
 - historikk som korrigeres med nye hendelser fremfor stille omskriving
 - personvern som en datagrense, ikke bare et UI-valg
 
@@ -30,8 +30,8 @@ Objektet er globalt, men medeierrollen gir ikke automatisk adgang til låntakeri
 ### Historikk vs. sletting
 Append-only hendelser betyr ikke at alle personopplysninger lagres permanent. Hendelser skal inneholde minst mulig identitet; sletting/pseudonymisering kan redusere persondata uten å omskrive nødvendig faktahistorikk.
 
-### E2EE i nettleser
-E2EE hindrer ordinær server-/administratorlesing av lagret privat meldingsinnhold, men beskytter ikke mot kompromittert kode som faktisk kjører i endepunktet. Webklientintegritet er derfor del av trusselmodellen. Nøkkel- og klientmodellen, og hva nettleseren realistisk kan love, står i [ADR-0010](architecture/decisions/ADR-0010-e2ee-protokoll-enheter-og-recovery.md).
+### Privat chat uten ende-til-ende-kryptering
+Ende-til-ende-krypteringen (ADR-0010) ble avviklet 10. desember 2026. Vernet av private meldinger hviler nå på tilgangskontroll på serveren, kryptering under overføring og ved lagring, at ingen funksjon gir administratorer eller forvaltere lesetilgang, og at innsyn fra driften er unntak med logg ([ADR-0012](architecture/decisions/ADR-0012-serverbasert-privat-chat.md)).
 
 ## Scenarioer gjennom alle tre lag
 
@@ -41,7 +41,7 @@ E2EE hindrer ordinær server-/administratorlesing av lagret privat meldingsinnho
 | 15 – farlig/ulovlig objekt | lokal/global sikkerhetsmoderering kan stanse fasilitering | tydelig plattformbegrensning uten skylddom | modereringstiltak + audit + publiserings-/lånesperre | Konsistent |
 | 26 – forlengelse kolliderer med neste lån | eksisterende avtale kan ikke fortrenges | forlengelse tilbys ikke som overstyring | atomisk kollisjonskontroll i DB | Konsistent |
 | 35 – miljø uten administrator | behandling settes på vent | viser manglende behandlingsevne | sak krever autorisert aktiv rolle | Konsistent |
-| 49 – privat melding brukes som dokumentasjon | bare uttrykkelig innsendt kopi blir saksdata | bruker velger konkret innhold | lokal dekryptering → ny serverlesbar saksdata | Konsistent |
+| 49 – privat melding brukes som dokumentasjon | bare uttrykkelig innsendt kopi blir saksdata | bruker velger konkret innhold | serveren kopierer de valgte meldingene til saken etter deltakersjekk | Konsistent |
 | 58 – retur bestrides etter nytt lån | nytt gyldig lån består, ytterligere lån sperres | gammel sak gjenåpnes; ny part varsles | append-only hendelse + ny global sperre, ingen rollback | Konsistent |
 | 62/75 – død eller varig utilgjengelighet | verifikasjon + snever representant | egen representantflate, ikke konto-overtakelse | ressursbundet representative grant + audit | Konsistent; i piloten bare verifikasjonssak, representant utsatt til OD-0003 |
 | 65 – miljø blir mindre privat | samtykke/avstemning + passiv status (skjult→lukket: fjerning, OD-0012) | konsekvens og personlig valg vises | medlems-/typeendringsprosess, historisk tilgang bevares | Konsistent |

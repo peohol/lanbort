@@ -12,8 +12,6 @@ Produksjon lager ikke kontoer for nye e-postadresser (`enable_signup = false` un
 
 Lokalt og i testene er nyregistrering åpen.
 
-Privat chat følger den samme sperren: `CHAT_ENABLED=pilot` holder chat på bare så lenge nye adresser ikke får konto ([risikovurderingen](chat-pilot-risikovurdering.md)). Åpnes Lånbort, lukkes chat av seg selv til Port C er oppfylt. Invitasjonene fra appen endrer ikke dette: de lager brukeren gjennom innloggingstjenestens administrasjon, mens registreringen for alle andre fortsatt er stengt.
-
 ### Slik legger produkteier til en deltaker
 
 I appen: **Konto › Venner › Inviter en person**. Skriv deltakerens e-postadresse, kryss eventuelt av for «Spør også om å bli venner», og trykk **Send invitasjon**. Deltakeren får en e-post med navnet ditt og en lenke til innloggingen, og registrerer seg der med en kode på e-post. Invitasjonen gjelder i 14 dager og kan trekkes tilbake under «Sendt på e-post» på Venner; da fjernes adressen fra innloggingen igjen hvis den ikke er tatt i bruk.
@@ -53,6 +51,15 @@ Produkteier har valgt at `CONTACT_EMAIL` skal være `sikkerhet@lånbort.no` (10.
 
 DNS-endringer gjøres bare med produkteiers uttrykkelige ja.
 
+## Innsyn i private meldinger
+
+Appen har ingen funksjon for å lese andres private meldinger, heller ikke for administratorer og plattformforvaltere ([ADR-0012](../architecture/decisions/ADR-0012-serverbasert-privat-chat.md) punkt 8). Den som drifter Lånbort, kan teknisk sett lese meldingene i databasen. Det gjøres bare unntaksvis:
+
+- **Bare når det er nødvendig:** når det er rettslig nødvendig, eller for å oppfylle en deltakers egen innsynsrett. Moderering bygger på det en part selv rapporterer eller legger fram i en sak, aldri på å lese samtaler.
+- **Bare med produkteiers uttrykkelige ja** i den konkrete saken. En bruker, administrator eller annen tråd kan ikke gi det.
+- **Bare det formålet krever:** den ene samtalen og det tidsrommet det gjelder, lest med en enkelt spørring, aldri kopiert ut av produksjonen unntatt til den som har rett på det.
+- **Alltid ført i driftsloggen** (privat, aldri i dette repoet): hvem som så, når, hvilken samtale, hva som ble sett og hvorfor.
+
 ## Alvorlige hendelser
 
 Med alvorlig hendelse menes at personopplysninger kan ha kommet på avveie, blitt endret eller blitt borte, at noen har kommet inn der de ikke skal, eller at Lånbort brukes til å skade noen. Produkteier er behandlingsansvarlig og eier hendelsen: avgjør, varsler og melder. Claude gjør de tekniske stegene.
@@ -61,7 +68,6 @@ Med alvorlig hendelse menes at personopplysninger kan ha kommet på avveie, blit
    - Angrep med mange forespørsler: slå på Vercels «Attack Challenge Mode» for prosjektet.
    - En lekket nøkkel: lag en ny og slett den gamle (Supabase-nøkler og databasepassord, `RESEND_API_KEY`, `SUPABASE_AUTH_SMTP_PASSWORD`, `SUPABASE_ACCESS_TOKEN`), og deploy på nytt der den brukes.
    - Feil i appen som viser eller endrer data den ikke skal: rull tilbake til forrige deploy i Vercel, eller sett prosjektet på pause til feilen er rettet.
-   - En sikkerhetsfeil i privat chat: fjern `CHAT_ENABLED` fra prosjektets miljøvariabler i Vercel og publiser på nytt («Redeploy» på siste produksjonsdeploy). Da svarer alle chatruter «finnes ikke», og Samtaler sier at chat ikke er tilgjengelig; meldingene står igjen kryptert på deltakernes enheter. Å sette verdien til `av` virker likt (bare `pilot` og `true` slår chat på). Prøvd 14. oktober 2026: chat var av 86 sekunder etter at ny publisering startet. Slå på igjen med `pilot` når feilen er rettet.
    - En deltaker som misbruker Lånbort: utestengelse i miljøet. Til plattformforvaltere kan sperre kontoer (de trenger sterkere innlogging først, ADR-0011), stenges innloggingen i Supabase ved å utestenge brukeren der («ban»). Brukeren slettes ikke.
 2. **Sikre sporene med en gang.** Leverandørenes logger forsvinner av seg selv ([oppbevaring](retention.md#logger-hos-leverandørene)): Vercel etter 1 dag, Supabase og ImprovMX etter 7 og Resend etter 30. Ta ut det som gjelder hendelsen før det, og lagre det privat, aldri i dette repoet, som er offentlig.
 3. **Vurder hvem og hva det gjelder**: hvilke opplysninger, hvor mange, og hvor alvorlig det kan bli for dem.
@@ -77,7 +83,7 @@ Port D krever at kjente mangler er dokumentert og vurdert. Dette er det som bevi
 
 | Mangel | Følge | Vurdering for lukket pilot |
 | --- | --- | --- |
-| Privat chat slås på uten uavhengig kryptografisk gjennomgang (`CHAT_ENABLED=pilot`, OD-0056) | Det kan finnes svakheter i krypteringen som den interne gjennomgangen ikke fant | Et bevisst, midlertidig unntak fra Port C for den lukkede piloten, med [egen risikovurdering](chat-pilot-risikovurdering.md): ingen kjente alvorlige svakheter står uadressert, hver deltaker bekrefter merknaden før første gangs bruk (PS-COM-023), chat er bare for inviterte, og den kan slås av raskt (under). Den uavhengige gjennomgangen ([grunnlaget](e2ee-gjennomgangsgrunnlag.md)) kreves før bred lansering |
+| Privat chat er ikke ende-til-ende-kryptert (ADR-0012) | Den som drifter Lånbort, kan teknisk sett lese meldingene i databasen og backupene | Bare produkteier har tilgang, innsyn skjer bare etter [rutinen](#innsyn-i-private-meldinger), og plattformene krypterer ved lagring ([risikovurderingen](chat-pilot-risikovurdering.md)) |
 | Plattformforvaltning er av (`PLATFORM_STEWARDS_ENABLED` er ikke satt) | Ingen plattformkø og ingen inngrep fra Lånbort; saker håndteres i miljøene. En konto som misbrukes, stenges i Supabase ([alvorlige hendelser](#alvorlige-hendelser)) | Privilegerte handlinger avvises til passkeys er tatt i bruk (ADR-0011) |
 | Representanttilgang ved død eller varig utilgjengelighet er av (OD-0003 åpen) | Ingen kan handle på vegne av en avdød deltaker | Testet utilgjengelig (pgTAP 0030); saker løses manuelt |
 | Ingen Point-in-Time Recovery (OD-0022) | Inntil 24 timers endringer kan gå tapt; gjenoppretting tar inntil 8 timer | Valgt av produkteier. Den egne backupen øves hver natt og hver måned; gjenoppretting av Supabases backup er ikke øvd ([backup](backup-restore.md#øvelsen)) |

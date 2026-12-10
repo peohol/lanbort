@@ -1,6 +1,6 @@
 # Lukket pilot – manuell testmatrise
 
-> **Status:** Versjon 1.1, 20. oktober 2026: hver test har fått en steg-for-steg-instruks og tydelige krav for når den er bestått. Dette er en offentlig **testkatalog**, ikke en resultatjournal. Ingen deltakeridentiteter, reelle hendelser eller skjermbilder skal registreres her.
+> **Status:** Versjon 1.2, 10. desember 2026: chattestene er skrevet om etter at ende-til-ende-krypteringen ble avviklet (ADR-0012), og K12 (gjenopprettingsnøkkel og tilbakestilling) er tatt ut. Versjon 1.1, 20. oktober 2026, ga hver test en steg-for-steg-instruks og tydelige krav for når den er bestått. Dette er en offentlig **testkatalog**, ikke en resultatjournal. Ingen deltakeridentiteter, reelle hendelser eller skjermbilder skal registreres her.
 
 **Tilhørende styringsdokument:** [Gjennomføringsplan for piloten](pilot-testplan.md). Kravgrunnlag: [produktspesifikasjonen](../product-spec/README.md), [brukerreisene](../ux/02-sentrale-brukerreiser.md), [skjerm- og flytinventaret](../ux/08-skjerm-og-flytinventar.md), [kvalitetsporter](quality-gates.md).
 
@@ -119,7 +119,7 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 1. Åpne Lånbort i den private fanen, trykk «Logg inn eller opprett konto», skriv Konto A sin adresse og trykk «Send kode». Vent på e-posten «Din kode til Lånbort» (kode 1).
 2. Feil kode: skriv en sekssifret kode som ikke er kode 1 (for eksempel kode 1 med siste siffer endret) og trykk «Bekreft». Se meldingen «Koden er feil eller utløpt. Sjekk e-posten eller be om en ny kode.» og at du fortsatt er på kodesiden.
 3. Riktig kode: tøm feltet, skriv kode 1 og trykk «Bekreft». Se at du kommer til Hjem.
-4. Trykk på det runde profilbildet ditt (eller initialene dine) øverst på skjermen for å åpne «Konto», trykk «Logg ut». Kommer det en egen side om privat chat, trykk «Logg ut» der også. Se at du er på forsiden med knappen «Logg inn eller opprett konto».
+4. Trykk på det runde profilbildet ditt (eller initialene dine) øverst på skjermen for å åpne «Konto», trykk «Logg ut». Se at du er på forsiden med knappen «Logg inn eller opprett konto».
 5. Brukt kode: trykk «Logg inn eller opprett konto», skriv Konto A sin adresse og trykk «Send kode». En ny e-post (kode 2) kommer – ikke bruk den nå. Skriv i stedet kode 1 og trykk «Bekreft». Se samme melding: «Koden er feil eller utløpt. Sjekk e-posten eller be om en ny kode.»
 6. Utløpt kode: vent minst 11 minutter etter at kode 2 kom. Skriv kode 2 og trykk «Bekreft». Se den samme meldingen.
 7. Trykk «Send ny kode». Skriv den nye koden (kode 3) fra e-posten og trykk «Bekreft». Se at du kommer til Hjem.
@@ -142,13 +142,12 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 
 - Konto A som allerede har noe innhold: profilbilde, minst én venn, minst én ting i «Mine ting» og gjerne et lån.
 - To nettlesere, for eksempel nettleseren på mobilen og en annen nettleser på PC-en (eller Chrome og Safari/Firefox på samme maskin).
-- Privat chat er ikke en del av denne testen: hvis Samtaler ber deg koble til en ny enhet i den andre nettleseren, er det forventet.
 
 **Slik gjør du det**
 
 1. Logg inn som Konto A i nettleser 1. Trykk på det runde profilbildet ditt (eller initialene dine) øverst på skjermen for å åpne «Konto». Skriv ned navnet, hva som står under navnet om profilbildet, og antallet ved «Venner».
 2. Åpne «Mine ting» og skriv ned hvor mange ting som står der og navnet på én av dem. Åpne «Lån» og skriv ned hvilke lån som står der.
-3. Åpne «Konto» igjen og trykk «Logg ut». Kommer det en egen side om privat chat, les den og trykk «Logg ut». Se at du kommer til forsiden med knappen «Logg inn eller opprett konto».
+3. Åpne «Konto» igjen og trykk «Logg ut». Se at du kommer til forsiden med knappen «Logg inn eller opprett konto».
 4. Trykk «Logg inn eller opprett konto», skriv Konto A sin adresse, trykk «Send kode», skriv koden fra e-posten og trykk «Bekreft». Se at du kommer rett til Hjem uten å måtte fylle ut navn på nytt.
 5. Sjekk «Konto», «Mine ting» og «Lån» mot det du skrev ned.
 6. Åpne Lånbort i nettleser 2 og logg inn som Konto A på samme måte. Se at du kommer rett til Hjem.
@@ -182,7 +181,7 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 4. Gå tilbake til «Konto». Se at det under navnet står «Profilbildet ser bare vennene dine», og at bildet øverst på skjermen er det nye.
 5. Trykk «Varslingsvalg». Under «Til orientering», slå «På e-post» på. Under «Handling», slå «På e-post» på.
 6. Gå tilbake til «Konto», trykk «Utseende» og velg «Mørkt». Se at appen blir mørk.
-7. Gå tilbake til «Konto» og trykk «Logg ut» (og «Logg ut» igjen hvis det kommer en side om privat chat). Logg inn igjen som Konto A med kode fra e-posten.
+7. Gå tilbake til «Konto» og trykk «Logg ut». Logg inn igjen som Konto A med kode fra e-posten.
 8. Åpne «Konto» og sjekk: det nye bildet vises, under navnet står «Profilbildet ser bare vennene dine», og ved «Utseende» står «Mørkt». Åpne «Varslingsvalg» og se at «På e-post» er på både under «Handling» og under «Til orientering».
 9. Valgfritt: logg inn som Konto A i en annen nettleser og sjekk bilde, «Profilbildet ser bare vennene dine» og «Varslingsvalg» på samme måte. (Utseende gjelder bare den enheten du valgte det på, så der står det «Følg systemet».)
 10. Sett innstillingene tilbake slik de var før testen.
@@ -1463,7 +1462,7 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 2. Se at overskriften er «Når vil du låne Testdrill?», og at det under står når tingen er ledig.
 3. Variant 1, bestemte datoer: Velg «Velg dag» og en dag om tre dager i «Første dag». Velg «Dato» og en dag to dager senere i «Siste dag». Se at det under feltene står «Valgt: Fra … til …» med de datoene du valgte.
 4. Trykk «Videre». Se at siden heter «Se over og send», og at den viser «Ting: Testdrill», «Fra» med navnet til Konto A, «Periode» med datoene dine, «Vilkår: Rengjør boret før retur.» og «Kontekst: Direkte mellom venner».
-5. Skriv «Hei, jeg trenger den til en hylle.» i feltet «Melding til [A] (valgfri)». Les hjelpeteksten under feltet og se at den sier at meldingen ikke er ende-til-ende-kryptert.
+5. Skriv «Hei, jeg trenger den til en hylle.» i feltet «Melding til [A] (valgfri)». Les hjelpeteksten under feltet og se at den sier at [A] ser meldingen i forespørselen, og at videre prat tar dere i den private samtalen.
 6. Se at det står «Ingenting er avtalt ennå.» og at lånet blir avtalt når eieren godkjenner.
 7. Trykk «Periode» øverst for å gå tilbake. Se at datoene du valgte fortsatt står der. Trykk «Videre» igjen og se at meldingen din fortsatt står i feltet.
 8. Se at sendeknappen nevner datoene, for eksempel «Send forespørsel 23.–25. oktober».
@@ -2027,7 +2026,7 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 - I variant 2 ble ansvaret ikke flyttet før B hadde trykket «Godta ny ansvarlig utlåner»; da B sa «Ikke godta», beholdt A ansvaret.
 - Periode og vilkår i avtalen var de samme etter byttet.
 
-## K – Varsler, chat og enheter (14)
+## K – Varsler, chat og enheter (13)
 
 | ID | Prioritet | Fase | Testhandling | Forventet resultat |
 | --- | :---: | :---: | --- | --- |
@@ -2035,14 +2034,13 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 | K02 | O | 2 | Trykk på varsler på mobil, PC og i e-post og se at de åpner riktig side | Et varsel åpner alltid akkurat det det handler om: riktig lån, forespørsel, ting eller samtale. Det gjelder i appen på mobil og PC og fra lenken i e-posten. |
 | K03 | O | 2 | Gjør én oppgave på Hjem og se at bare den forsvinner, mens de andre står igjen | Når du har gjort en oppgave, forsvinner den fra «venter på deg» på Hjem. De andre oppgavene står fortsatt der til du har gjort dem. |
 | K04 | O | 2 | Sjekk at tallene på bjella og i hovedmenyen går ned når du har lest det nye | Bjella øverst viser hvor mange uleste varsler du har, og menyknappene viser hvor mye nytt det er der. Tallene går ned eller forsvinner når du har lest det eller åpnet området. |
-| K05 | O | 2 | Slå e-post- og chatvarsler av og på, og sjekk at sikkerhetsvarsler kommer uansett | Varslene kommer slik du har valgt: på e-post bare når det er slått på, og chatvarsler bare når de er på. Sikkerhetsvarsler om en ny enhet kommer alltid, i appen og på e-post. |
-| K06 | B | 1 | Slå på privat chat og se at det bare går etter at du har krysset av for merknaden | Privat chat slås ikke på før du har lest merknaden og krysset av for at du har forstått den. Velger du «Ikke nå», er chat fortsatt av. |
+| K05 | O | 2 | Slå e-post- og chatvarsler av og på, og sjekk at varslene følger valgene | Varslene kommer slik du har valgt: på e-post bare når det er slått på, og chatvarsler bare når de er på. Påkrevde varsler kan ikke slås av i appen, og ingen varsler eller e-poster viser hva som står i meldingene. |
+| K06 | B | 1 | Åpne «Samtaler» for første gang og skriv til en venn med en gang, uten oppsett | Samtaler virker rett etter vanlig innlogging. Det kommer ingen merknad, aktivering, kode eller nøkkel før du kan skrive, og vennen ser meldingen så snart hen logger inn. |
 | K07 | B | 1 | Send en privat melding mellom to inviterte og sjekk at ingen andre kan lese den | Meldingen kommer fram til mottakeren og kan bare leses av de to i samtalen. En utenforstående kan ikke åpne samtalen, og varselet viser ikke hva som står i meldingen. |
 | K08 | O | 2 | Demp en samtale og fjern den fra listen, og sjekk at det bare gjelder deg | Når du demper en samtale, får du ikke varsler om nye meldinger fra den, men den andre merker ingen forskjell. Når du fjerner den fra listen, forsvinner den bare hos deg og kommer tilbake hvis noen skriver igjen. |
-| K09 | O | 2 | Koble en ny mobil eller PC til privat chat, og sjekk at den må godkjennes først | En ny enhet kan bare lese og skrive i privat chat etter at du har godkjent den fra en enhet som allerede har chat. Feil kode, utløpt kode eller avvisning gir ingen tilgang. |
-| K10 | O | 2 | Sjekk at enhetene får et forslag til navn og type, og gi en av dem et eget navn | Hver enhet vises med et navn og et ikon som gjør det lett å skille dem fra hverandre. Du kan selv endre navn og type, og endringen vises likt på alle enhetene dine. |
-| K11 | O | 2 | Godkjenn en ny chat-enhet og fjern den igjen, og sjekk varsel og at den stenges ute | Når en ny enhet godkjennes, får du et sikkerhetsvarsel i appen og på e-post. Når du fjerner enheten, blir den logget ut med en gang og kan ikke lese nye meldinger. |
-| K12 | U | 4 | Hent tilbake privat chat med gjenopprettingsnøkkel og tilbakestill chat på en testkonto | Med riktig gjenopprettingsnøkkel kommer bare de sikkerhetskopierte meldingene tilbake. Uten nøkkel må chat tilbakestilles, og da sier appen tydelig at gamle meldinger ikke kan leses. Appen later aldri som om noe er hentet tilbake når det ikke er det. |
+| K09 | O | 2 | Bytt mellom mobil og PC midt i en samtale, og se at alt er likt på begge | Alle samtalene og hele historikken vises med en gang på hver enhet du logger inn på, også en helt ny. Det du leser eller sender på én enhet, vises likt på de andre. |
+| K10 | O | 2 | Se at enhetene du er logget inn på, vises med navn og type i «Mine enheter» | «Mine enheter» viser hver enhet kontoen er logget inn på, med et navn og et ikon som gjør det lett å skille dem fra hverandre. Enheten du sitter på, er merket. |
+| K11 | O | 2 | Logg ut en mistet enhet fra «Mine enheter», og sjekk at den mister tilgangen til samtalene | Når du logger ut en annen enhet fra «Mine enheter», blir den logget ut og kan verken lese eller sende meldinger før noen logger inn på den igjen med kode fra e-posten. De andre enhetene dine merker ingen forskjell. |
 | K13 | U | 4 | Sjekk at chat ikke viser om en melding er lest, og at administratorer ikke kan lese den | Den som sender en melding, kan ikke se om mottakeren har lest den. En administrator i et miljø kan ikke se eller åpne private samtaler mellom medlemmene. |
 | K14 | U | 4 | Blokker motparten under et lån og se at vanlig chat stenges, men lånechat fortsatt går | Når en av partene blokkerer den andre, stenges den vanlige samtalen for begge. De kan fortsatt skrive korte meldinger om overlevering og retur i en egen samtale om lånet, som ingen av dem kan stenge mens lånet pågår. |
 
@@ -2089,7 +2087,7 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 
 **Før du starter**
 
-- Konto A og Konto B er venner, og begge har slått på privat chat (se K06).
+- Konto A og Konto B er venner.
 - Konto A har tingen «Testdrill», og Konto B har en egen testting, for eksempel «Lånetest stige». Begge vises for venner.
 - Konto A har slått på e-post for handlingsvarsler: «Konto» › «Varslingsvalg» › under «Handling» krysser du av «På e-post». Slå det av igjen etter testen.
 - Konto A bruker både mobil og PC. Konto B kan bruke en tredje nettleser eller en privat nettleserfane.
@@ -2157,7 +2155,7 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 
 **Før du starter**
 
-- Konto A og Konto B er venner, og begge har slått på privat chat (se K06). Samtalen mellom dem er ikke dempet (se K08).
+- Konto A og Konto B er venner. Samtalen mellom dem er ikke dempet (se K08).
 - Konto A har «Testdrill» synlig for venner, uten ventende forespørsler.
 - Konto A logger inn på både mobil og PC. Konto B bruker en tredje nettleser eller en privat fane.
 - Før start: Konto A åpner «Varsler» og trykker «Marker alle som lest» hvis knappen finnes, og åpner deretter «Hjem», «Lån», «Mine ting» og «Samtaler» én gang hver.
@@ -2182,23 +2180,22 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 - Tallet på «Samtaler» forsvant da området ble åpnet, og bjella gikk til null først da meldingen var lest.
 - Til slutt viste verken mobil eller PC noen tall.
 
-### K05 – Slå e-post- og chatvarsler av og på, og sjekk at sikkerhetsvarsler kommer uansett
+### K05 – Slå e-post- og chatvarsler av og på, og sjekk at varslene følger valgene
 
 **Prioritet:** O · **Fase:** 2
 
-**Forventet resultat:** Varslene kommer slik du har valgt: på e-post bare når det er slått på, og chatvarsler bare når de er på. Sikkerhetsvarsler om en ny enhet kommer alltid, i appen og på e-post.
+**Forventet resultat:** Varslene kommer slik du har valgt: på e-post bare når det er slått på, og chatvarsler bare når de er på. Påkrevde varsler kan ikke slås av i appen, og ingen varsler eller e-poster viser hva som står i meldingene.
 
 **Før du starter**
 
-- Konto A og Konto B er venner, og begge har slått på privat chat (se K06).
+- Konto A og Konto B er venner.
 - Konto A har «Testdrill» synlig for venner, uten ventende forespørsler.
 - Konto A har tilgang til sin egen e-post under testen.
-- Konto A trenger en ekstra nettleser eller privat fane senere i testen, for å koble til en ny enhet (som i K09).
 - Testen tar omtrent 40 minutter, fordi e-post om chatmeldinger først sendes etter 10 minutter.
 
 **Slik gjør du det**
 
-1. Konto A: Trykk «Konto» øverst og velg «Varslingsvalg». Se at «Påkrevd» viser «I appen: alltid på», at «Handling» viser «I appen: alltid på» og et valg «På e-post», og at «Privat chat» har «Nye meldinger i appen» og «Nye meldinger på e-post», samt teksten om at varsler om ny enhet og tilbakestilling ikke kan slås av.
+1. Konto A: Trykk «Konto» øverst og velg «Varslingsvalg». Se at «Påkrevd» viser «I appen: alltid på», at «Handling» viser «I appen: alltid på» og et valg «På e-post», og at «Privat chat» har «Nye meldinger i appen» og «Nye meldinger på e-post».
 2. Konto A: Kryss av «På e-post» under «Handling». Last siden på nytt og se at krysset står.
 3. Konto B: Be om å låne «Testdrill» av A (som i K01). Konto A skal ikke åpne varselet i appen ennå.
 4. Konto A: Vent opptil 5 minutter. Se at det kommer en e-post med emnet «Du har fått en låneforespørsel», uten navn eller ting i teksten.
@@ -2208,46 +2205,41 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 8. Konto A: Fjern krysset for «Nye meldinger på e-post» og fjern også krysset for «Nye meldinger i appen». Åpne samtalen med B én gang, slik at det gamle meldingsvarselet blir lest.
 9. Konto B: Send «Testmelding K05-2». Konto A venter 2 minutter, går til en annen side og ser at bjella ikke viser noe nytt varsel om meldingen, men at samtalen med B i «Samtaler» er merket «Ny melding».
 10. Konto A: Kryss av «Nye meldinger i appen» igjen. Konto B sender «Testmelding K05-3». Se at A nå får varselet «Ny melding fra …» i «Varsler».
-11. Konto A: Koble til en ny enhet (gjør stegene i K09 med en privat nettleserfane). Ikke åpne varselet om enheten i appen før e-posten har kommet.
-12. Konto A: Se at det kommer en e-post med emnet «En ny enhet er koblet til privat chat», med teksten om at sikkerhetsvarsler alltid sendes på e-post. Se også at «Varsler» viser «En ny enhet er koblet til privat chat» merket «Påkrevd».
-13. Rydd opp: Fjern den nye enheten i «Mine enheter» (se K11).
+11. Konto A: Åpne «Varsler» og se at ingen av varslene om meldingene viser hva som stod i dem, bare hvem de var fra.
+12. Rydd opp: Slå valgene tilbake slik de var før testen.
 
 **Testen er bestått når**
 
 - Med «På e-post» på under «Handling» kom e-post om låneforespørselen; med valget av kom ingen e-post, men varselet stod i appen.
 - Med «Nye meldinger på e-post» på kom én e-post uten navn og meldingstekst; med «Nye meldinger i appen» av kom det ikke noe varsel i bjella, men samtalen var merket «Ny melding».
 - Valgene stod lagret etter omlasting av siden.
-- Varselet og e-posten om ny enhet kom selv om e-post for chatmeldinger var slått av, og varselet var merket «Påkrevd».
+- Verken e-postene eller varslene viste meldingstekst.
 
-### K06 – Slå på privat chat og se at det bare går etter at du har krysset av for merknaden
+### K06 – Åpne «Samtaler» for første gang og skriv til en venn med en gang, uten oppsett
 
 **Prioritet:** B · **Fase:** 1
 
-**Forventet resultat:** Privat chat slås ikke på før du har lest merknaden og krysset av for at du har forstått den. Velger du «Ikke nå», er chat fortsatt av.
+**Forventet resultat:** Samtaler virker rett etter vanlig innlogging. Det kommer ingen merknad, aktivering, kode eller nøkkel før du kan skrive, og vennen ser meldingen så snart hen logger inn.
 
 **Før du starter**
 
-- Konto A er en invitert pilotdeltaker som ikke har slått på privat chat ennå. Sjekk det i «Konto»: raden «Mine enheter» skal vise «Privat chat er ikke slått på».
-- Bruk én enhet, for eksempel mobilen.
+- Konto A og Konto B er venner (se A06/A09) og har ingen samtale fra før.
+- Bruk én enhet for Konto A, for eksempel mobilen, og en annen enhet eller en privat nettleserfane for Konto B.
 
 **Slik gjør du det**
 
-1. Konto A: Trykk «Samtaler» i hovedmenyen. Se kortet «Skriv privat med dem du låner av og til», med punktene under «Før du slår på» (blant annet at krypteringen ikke er gjennomgått av uavhengige sikkerhetseksperter, og at du ikke skal skrive sensitive opplysninger).
-2. Konto A: Ikke kryss av. Prøv å trykke «Slå på privat chat». Se at ingenting skjer, fordi knappen ikke kan trykkes.
-3. Konto A: Trykk lenken «Ikke nå». Se at du havner i «Lån».
-4. Konto A: Trykk «Konto» øverst. Se at «Mine enheter» fortsatt viser «Privat chat er ikke slått på».
-5. Konto A: Gå til «Samtaler» igjen. Se at det samme kortet vises igjen.
-6. Konto A: Kryss av «Jeg har lest og forstått dette» og trykk «Slå på privat chat».
-7. Konto A: Se at kortet «Lag en gjenopprettingsnøkkel» kommer. Trykk «Ikke nå» (nøkkelen testes i K12).
-8. Konto A: Se at samtalelisten vises med meldingen «På» – «Privat chat er slått på for denne enheten.».
-9. Konto A: Trykk «Konto» øverst. Se at «Mine enheter» nå viser «1 enhet kan lese samtalene dine».
+1. Konto A: Logg inn og trykk «Samtaler» i hovedmenyen. Se at du kommer rett til samtalelisten, uten noe kort om å slå på chat, koble til enheten eller lage en nøkkel.
+2. Konto A: Under «Skriv til en venn» trykker du «Start samtale» ved Konto B.
+3. Konto A: Skriv «Første melding K06» i feltet «Skriv en melding» og trykk send-knappen (pilen). Se at meldingen står i samtalen med klokkeslett under.
+4. Konto B: Logg inn og trykk «Samtaler». Se at samtalen med A står i listen merket «Ny melding». Åpne den og se at «Første melding K06» vises.
+5. Konto B: Svar «Mottatt K06». Konto A ser svaret i samtalen innen ett minutt.
+6. Konto A og Konto B: Trykk «Konto» øverst. Se at det ikke står noe om privat chat som må slås på, og ingenting om hvor mange enheter som kan lese samtalene.
 
 **Testen er bestått når**
 
-- «Slå på privat chat» kunne ikke trykkes før det var krysset av for «Jeg har lest og forstått dette».
-- Etter «Ikke nå» var chat fortsatt av («Privat chat er ikke slått på» i «Konto»).
-- Etter avkrysning og «Slå på privat chat» kom meldingen «Privat chat er slått på for denne enheten.».
-- «Mine enheter» viste til slutt «1 enhet kan lese samtalene dine».
+- Samtalelisten kom med en gang, uten merknad, avkrysning eller annet oppsett.
+- Meldingen fra A og svaret fra B kom fram, og B kunne lese meldingen rett etter innlogging.
+- Verken «Samtaler» eller «Konto» ba om å slå på chat, koble til en enhet eller lage en gjenopprettingsnøkkel.
 
 ### K07 – Send en privat melding mellom to inviterte og sjekk at ingen andre kan lese den
 
@@ -2257,8 +2249,8 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 
 **Før du starter**
 
-- Konto A og Konto B er venner, og begge har slått på privat chat (se K06). De har ingen samtale fra før, eller du bruker den de har.
-- Konto C har slått på privat chat, men har ingen forbindelse til A eller B.
+- Konto A og Konto B er venner. De har ingen samtale fra før, eller du bruker den de har.
+- Konto C har ingen forbindelse til A eller B.
 - Konto A på mobilen, Konto B på PC-en, Konto C i en privat nettleserfane.
 
 **Slik gjør du det**
@@ -2312,134 +2304,90 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 - «Fjern fra mine samtaler» fjernet samtalen bare fra A sin liste; B beholdt den med alle meldingene.
 - Samtalen kom tilbake hos A da B skrev igjen.
 
-### K09 – Koble en ny mobil eller PC til privat chat, og sjekk at den må godkjennes først
+### K09 – Bytt mellom mobil og PC midt i en samtale, og se at alt er likt på begge
 
 **Prioritet:** O · **Fase:** 2
 
-**Forventet resultat:** En ny enhet kan bare lese og skrive i privat chat etter at du har godkjent den fra en enhet som allerede har chat. Feil kode, utløpt kode eller avvisning gir ingen tilgang.
+**Forventet resultat:** Alle samtalene og hele historikken vises med en gang på hver enhet du logger inn på, også en helt ny. Det du leser eller sender på én enhet, vises likt på de andre.
 
 **Før du starter**
 
-- Konto A har slått på privat chat på mobilen (se K06) og har minst én samtale.
-- Konto A trenger en ny enhet: en PC, eller en privat nettleserfane. Hver ny innlogging regnes som en ny enhet.
-- Testen tar omtrent 20 minutter, fordi en kode skal få utløpe (koden gjelder i 10 minutter).
+- Konto A og Konto B har en privat samtale med minst tre meldinger (se K07).
+- Konto A bruker mobilen og en PC eller en privat nettleserfane der Konto A ikke har vært logget inn før. Konto B bruker en tredje nettleser.
+- Konto A har «Nye meldinger i appen» slått på i «Varslingsvalg».
 
 **Slik gjør du det**
 
-1. Konto A (PC): Logg inn og trykk «Samtaler». Se kortet «Koble til denne enheten», og at ingen samtaler vises.
-2. Konto A (PC): Trykk «Koble til denne enheten». Se siden «Skann koden med en enhet som har privat chat», med en QR-kode, «Venter på godkjenning», «Koden gjelder til kl. …» og en kode å skrive inn.
-3. Feil kode: Konto A (mobil) går til «Konto» › «Mine enheter». Se kortet «En enhet vil koble til privat chat». Trykk «Skriv inn koden i stedet» (eller «Skriv inn koden»), skriv en kode som er feil på ett tegn, og trykk «Fortsett». Se «Ingen treff» – «Fant ingen enhet med denne koden …». Trykk «Skann eller skriv på nytt».
-4. Utløpt kode: La PC-siden stå åpen uten å godkjenne i mer enn 10 minutter. Se at PC-en viser «Utløpt» og «Koden gjaldt i 10 minutter og ble ikke godkjent i tide.».
-5. Avvist: Konto A (PC) trykker «Lag ny kode». På mobilen, i «Mine enheter», trykker du «Avvis» ved den ventende enheten og bekrefter med «Avvis enheten». Se at PC-en viser «Koblingen ble avvist».
-6. Godkjent: Konto A (PC) trykker «Lag ny kode». På mobilen trykker du «Skann koden» i «Mine enheter» og holder kameraet mot QR-koden på PC-en (eller skriver inn koden).
-7. Konto A (mobil): Se siden «Gi denne enheten tilgang til privat chat?». Velg «Bare nye meldinger» under «Tidligere meldinger» og trykk «Godkjenn enheten». Se «Ny enhet godkjent».
-8. Konto A (PC): Se at PC-en går til «Samtaler» av seg selv og viser «Koblet til». Åpne en samtale og send «Testmelding fra PC».
-9. Konto A (mobil): Se at «Testmelding fra PC» også vises på mobilen i samme samtale.
+1. Konto A (PC): Logg inn med kode fra e-posten og trykk «Samtaler». Se at samtalen med B står i listen med en gang. Åpne den og se at alle de tidligere meldingene vises, også de som ble sendt før PC-en ble tatt i bruk.
+2. Konto A: La «Samtaler» stå åpen på både mobilen og PC-en, men ikke åpne samtalen med B på noen av dem.
+3. Konto B: Send «Testmelding K09-1» til A.
+4. Konto A (mobil og PC): Vent opptil ett minutt. Se at samtalen med B blir merket «Ny melding» på begge, uten at du laster siden på nytt.
+5. Konto A (PC): Åpne samtalen og les «Testmelding K09-1».
+6. Konto A (mobil): Gå til «Finn» og last siden på nytt. Se at bjella ikke viser noe ulest varsel om meldingen, og at samtalen med B i «Samtaler» ikke lenger er merket «Ny melding».
+7. Konto A (mobil): Åpne samtalen og send «Svar K09 fra mobil». Se at svaret kommer i samme samtale på PC-en innen ett minutt.
+8. Konto B: Se at svaret fra mobilen kommer fram i den samme samtalen som de tidligere meldingene.
 
 **Testen er bestått når**
 
-- PC-en viste ingen samtaler og kunne ikke sende meldinger før den var godkjent.
-- Feil kode ga «Ingen treff», utløpt kode ga «Utløpt», og avvisning ga «Koblingen ble avvist», uten at PC-en fikk tilgang.
-- Etter «Godkjenn enheten» kunne PC-en lese nye meldinger og sende, og meldingen kom fram på mobilen.
+- PC-en viste samtalen og hele historikken rett etter innlogging, uten kobling eller godkjenning.
+- Den nye meldingen ble merket på både mobil og PC.
+- Da meldingen var lest på PC-en, viste heller ikke mobilen den som ulest.
+- Meldinger fra begge enhetene kom fram hos B i samme samtale.
 
-### K10 – Sjekk at enhetene får et forslag til navn og type, og gi en av dem et eget navn
+### K10 – Se at enhetene du er logget inn på, vises med navn og type i «Mine enheter»
 
 **Prioritet:** O · **Fase:** 2
 
-**Forventet resultat:** Hver enhet vises med et navn og et ikon som gjør det lett å skille dem fra hverandre. Du kan selv endre navn og type, og endringen vises likt på alle enhetene dine.
+**Forventet resultat:** «Mine enheter» viser hver enhet kontoen er logget inn på, med et navn og et ikon som gjør det lett å skille dem fra hverandre. Enheten du sitter på, er merket.
 
 **Før du starter**
 
-- Konto A har privat chat på minst to enheter av ulik type, for eksempel mobil og PC (se K09).
-- Hvis mulig: koble også til en ekstra nettleser på samme PC, for å se hvordan to registreringer på én PC skilles.
+- Konto A er logget inn på minst to enheter av ulik type, for eksempel mobil og PC.
+- Hvis mulig: logg også inn i en ekstra nettleser på samme PC, for å se hvordan to innlogginger på én PC skilles.
 
 **Slik gjør du det**
 
-1. Konto A (PC): Gå til «Konto» › «Mine enheter». Se overskriften «Disse kan lese samtalene dine».
+1. Konto A (PC): Gå til «Konto» › «Mine enheter». Se at alle enhetene du er logget inn på, står i listen.
 2. Konto A: Se at enheten du sitter på, står øverst og er merket «Denne enheten».
-3. Konto A: Se at hver enhet har et navn som passer, for eksempel «iPhone · Safari» eller «Windows-PC · Edge», et ikon for mobil, nettbrett eller PC, og en linje med system og nettleser og «Lagt til …».
-4. Konto A: Har du to enheter med samme navn, se at de skilles med noen tegn i parentes etter navnet.
-5. Konto A: Trykk «Endre» ved mobilen. I vinduet «Endre enheten» skriver du «Testmobil K10» i feltet «Navn», velger «Nettbrett» under «Type» og trykker «Lagre».
-6. Konto A: Se at mobilen nå heter «Testmobil K10» og har nettbrett-ikonet.
-7. Konto A (mobil): Åpne «Konto» › «Mine enheter» og se at mobilen også her heter «Testmobil K10» med nettbrett-ikonet.
-8. Konto A: Trykk «Endre» ved den samme enheten, tøm feltet «Navn», velg «Mobil» under «Type» og trykk «Lagre». Se at navnet går tilbake til forslaget (for eksempel «iPhone · Safari») og at mobil-ikonet kommer tilbake.
+3. Konto A: Se at hver enhet har et navn som passer, for eksempel «iPhone · Safari» eller «Windows-PC · Edge», og et ikon for mobil, nettbrett eller PC.
+4. Konto A (mobil): Åpne «Konto» › «Mine enheter». Se at de samme enhetene står der, nå med mobilen merket «Denne enheten».
+5. Hvis du logget inn i en ekstra nettleser på PC-en: se at den står som en egen enhet, og at du kan se hvilken nettleser som er hvilken.
 
 **Testen er bestått når**
 
-- Hver enhet hadde et forståelig navn, et ikon for typen og merket «Denne enheten» på den du brukte.
-- Ingen to enheter i listen hadde nøyaktig samme navn.
-- Navnet «Testmobil K10» og den nye typen ble vist likt på både PC og mobil.
-- Med tomt navn gikk enheten tilbake til det foreslåtte navnet.
+- Alle innloggede enheter stod i listen, med navn og ikon som passet.
+- Enheten du brukte, var merket «Denne enheten», både på PC og mobil.
+- Siden sa ingenting om privat chat, kobling av enheter eller nøkler.
 
-### K11 – Godkjenn en ny chat-enhet og fjern den igjen, og sjekk varsel og at den stenges ute
+### K11 – Logg ut en mistet enhet fra «Mine enheter», og sjekk at den mister tilgangen til samtalene
 
 **Prioritet:** O · **Fase:** 2
 
-**Forventet resultat:** Når en ny enhet godkjennes, får du et sikkerhetsvarsel i appen og på e-post. Når du fjerner enheten, blir den logget ut med en gang og kan ikke lese nye meldinger.
+**Forventet resultat:** Når du logger ut en annen enhet fra «Mine enheter», blir den logget ut og kan verken lese eller sende meldinger før noen logger inn på den igjen med kode fra e-posten. De andre enhetene dine merker ingen forskjell.
 
 **Før du starter**
 
-- Konto A har privat chat på mobilen (se K06) og en samtale med Konto B (se K07).
-- Konto A trenger en ekstra enhet: en PC eller en privat nettleserfane.
-- Konto A har tilgang til sin egen e-post under testen.
+- Konto A har en privat samtale med Konto B (se K07).
+- Konto A er logget inn på mobilen og på en PC eller i en privat nettleserfane. PC-en spiller den mistede enheten.
+- Konto A har tilgang til e-posten sin.
 
 **Slik gjør du det**
 
-1. Konto A: Koble til PC-en som ny enhet og godkjenn den fra mobilen, som i K09.
-2. Konto A: Ikke åpne varselet i appen ennå. Vent opptil 5 minutter og se at det kommer en e-post med emnet «En ny enhet er koblet til privat chat» og teksten om at sikkerhetsvarsler om kontoen alltid sendes på e-post.
-3. Konto A (mobil): Åpne «Varsler». Se varselet «En ny enhet er koblet til privat chat», merket «Påkrevd», med teksten «Var det ikke deg, fjern den i Mine enheter.». Trykk på det og se at «Mine enheter» åpnes.
-4. Konto A (mobil): I «Mine enheter» trykker du «Fjern» ved PC-en. Les punktene i vinduet («Enheten stenges ute med en gang og logges ut.» med flere) og trykk «Fjern enheten».
-5. Konto A (mobil): Se meldingen «Fjernet» – «… er logget ut og kan ikke lese nye meldinger.», og at PC-en ikke lenger står i listen.
-6. Konto A (PC): Last siden på nytt. Se at PC-en er logget ut av Lånbort.
-7. Konto B: Send «Testmelding K11» til A.
-8. Konto A (mobil): Se at «Testmelding K11» kommer fram på mobilen.
-9. Konto A (PC): Logg inn igjen og gå til «Samtaler». Se at PC-en viser «Koble til denne enheten», ikke samtalene, og at «Testmelding K11» ikke kan leses der uten ny godkjenning.
+1. Konto A (PC): Åpne samtalen med B og la den stå åpen.
+2. Konto A (mobil): Gå til «Konto» › «Mine enheter». Trykk «Logg ut» ved PC-en, les hva vinduet sier, og bekreft.
+3. Konto A (mobil): Se at PC-en ikke lenger står i listen.
+4. Konto B: Send «Testmelding K11» til A.
+5. Konto A (PC): Vent ett minutt og last siden på nytt. Se at PC-en viser innloggingssiden, og at «Testmelding K11» ikke vises.
+6. Konto A (PC): Åpne adressen til samtalen igjen fra nettleserens historikk. Se at du kommer til innloggingen, uten at noen meldinger vises.
+7. Konto A (mobil): Se at «Testmelding K11» kom fram der, og at mobilen fortsatt er logget inn.
+8. Konto A (PC): Logg inn igjen med kode fra e-posten og åpne «Samtaler». Se at samtalen med B og «Testmelding K11» vises igjen.
 
 **Testen er bestått når**
 
-- Etter godkjenningen kom varselet «En ny enhet er koblet til privat chat» merket «Påkrevd» i appen, og en e-post med samme emne.
-- Etter «Fjern enheten» ble PC-en logget ut og forsvant fra «Mine enheter».
-- Meldingen som ble sendt etter fjerningen, kom fram på mobilen, men kunne ikke leses på PC-en.
-- PC-en måtte godkjennes på nytt for å få tilgang igjen.
-
-### K12 – Hent tilbake privat chat med gjenopprettingsnøkkel og tilbakestill chat på en testkonto
-
-**Prioritet:** U · **Fase:** 4
-
-**Forventet resultat:** Med riktig gjenopprettingsnøkkel kommer bare de sikkerhetskopierte meldingene tilbake. Uten nøkkel må chat tilbakestilles, og da sier appen tydelig at gamle meldinger ikke kan leses. Appen later aldri som om noe er hentet tilbake når det ikke er det.
-
-**Før du starter**
-
-- Bruk en egen testkonto som Konto A, ikke din vanlige konto. Alt i testen er fiktivt, og gamle chatmeldinger på testkontoen går tapt.
-- Konto B (helst også en testkonto) er venn av Konto A og har privat chat slått på.
-- Konto A bruker en PC med en vanlig nettleser, og senere to nye private nettleserfaner (eller andre nettlesere). Hver ny innlogging regnes som en ny enhet.
-- Konto A har tilgang til e-posten sin. Ha penn og papir klar til nøkkelen.
-- Testen tar omtrent 30 minutter, fordi sikkerhetskopien oppdateres høyst hvert 10. minutt.
-
-**Slik gjør du det**
-
-1. Konto A (PC): Slå på privat chat (som i K06). Når kortet «Lag en gjenopprettingsnøkkel» kommer, trykk «Lag gjenopprettingsnøkkel», skriv ned de 52 tegnene, kryss av «Jeg har skrevet ned eller lagret nøkkelen» og trykk «Ferdig». (Er chat allerede på: «Konto» › «Mine enheter» › «Lag gjenopprettingsnøkkel» eller «Lag en ny nøkkel».)
-2. Konto A og Konto B: Send tre meldinger mellom dere: «K12 melding 1», «K12 melding 2» og «K12 melding 3».
-3. Konto A (PC): La «Samtaler» stå åpen i minst 11 minutter etter siste melding, slik at meldingene blir sikkerhetskopiert.
-4. Konto A (PC): Send «K12 melding 4 – ikke kopiert», og lukk nettleservinduet innen ett minutt.
-5. Konto A: Åpne en ny privat nettleserfane, logg inn og gå til «Samtaler». Se kortet «Koble til denne enheten», og trykk lenken «Mistet alle enhetene? Bruk gjenopprettingsnøkkelen».
-6. Feil nøkkel: Skriv nøkkelen med ett tegn endret i feltet «Gjenopprettingsnøkkel» og trykk «Hent tilbake». Se «Stemmer ikke» – «Nøkkelen stemmer ikke. Sjekk at alle 52 tegnene er riktige.».
-7. Riktig nøkkel: Rett tegnet og trykk «Hent tilbake». Se meldingen «Hentet tilbake» og at det ikke står noe om at alle meldinger er hentet.
-8. Konto A: Åpne samtalen med B. Se at «K12 melding 1–3» vises. «K12 melding 4» skal ikke vises, og det skal ikke stå tomme eller uleselige meldinger i stedet.
-9. Konto A: Åpne den vanlige nettleseren på PC-en igjen og last Lånbort på nytt. Se at den er logget ut, fordi andre enheter stenges ute.
-10. Konto B: Åpne samtalen med A. Se at det ikke står noe varsel om at sikkerhetskoden er endret.
-11. Konto A: Åpne enda en ny privat nettleserfane, logg inn og gå til «Samtaler». Trykk «Har du ingen annen enhet med privat chat?» og deretter «Tilbakestill privat chat». Les punktene og trykk «Tilbakestill privat chat».
-12. Konto A: På siden «Bekreft at det er deg» skriver du koden fra e-posten i feltet «Kode fra e-posten» og trykker «Tilbakestill privat chat». Se meldingen «Tilbakestilt» – «Privat chat er startet på nytt på denne enheten. Meldinger fra før kan ikke leses her.».
-13. Konto A: Åpne samtalen med B og se at ingen av de gamle meldingene vises. Se også at det har kommet en e-post med emnet «Privat chat på kontoen din er tilbakestilt, og tidligere enheter er stengt ute», og varselet med samme tekst merket «Påkrevd» i «Varsler».
-14. Konto B: Åpne samtalen med A. Se varselet «Sikkerhetskoden til … er endret», og at feltet sier «Godta først for å skrive». Trykk «Godta og fortsett», send «K12 etter tilbakestilling», og se at A mottar den.
-
-**Testen er bestått når**
-
-- Feil nøkkel ga «Nøkkelen stemmer ikke …», og ingenting ble hentet.
-- Med riktig nøkkel kom de sikkerhetskopierte meldingene 1–3 tilbake; meldingen som ikke var kopiert, ble ikke vist som om den var hentet.
-- Etter gjenoppretting ble den gamle enheten logget ut, og Konto B fikk ikke beskjed om endret sikkerhetskode.
-- Etter tilbakestilling sa appen tydelig at meldinger fra før ikke kan leses, ingen gamle meldinger ble vist, og e-post og varsel «Påkrevd» om tilbakestillingen kom.
-- Konto B måtte godta den nye sikkerhetskoden før B kunne skrive igjen, og meldinger etter det kom fram.
+- PC-en ble logget ut etter at den ble logget ut fra «Mine enheter» på mobilen, og forsvant fra listen.
+- PC-en viste ingen meldinger før den var logget inn igjen, verken fra «Samtaler» eller fra en lagret adresse.
+- Mobilen var fortsatt logget inn, og meldingen kom fram der.
+- Etter ny innlogging på PC-en var samtalen og hele historikken der igjen.
 
 ### K13 – Sjekk at chat ikke viser om en melding er lest, og at administratorer ikke kan lese den
 
@@ -2480,7 +2428,7 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 
 **Før du starter**
 
-- Bruk egne testkontoer og testting; alt er fiktivt. Konto A (utlåner) og Konto B (låntaker) er venner, og begge har slått på privat chat (se K06).
+- Bruk egne testkontoer og testting; alt er fiktivt. Konto A (utlåner) og Konto B (låntaker) er venner.
 - Konto A og Konto B har en privat samtale med minst én melding (se K07).
 - Det finnes et godkjent lån av en testting, for eksempel «Lånetest stige», fra A til B (se L01 og L04). Lånet kan være før eller etter overlevering, men ikke avsluttet.
 - Konto A på mobilen, Konto B på PC-en.
@@ -2492,7 +2440,7 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 3. Konto A: Gå til «Samtaler» og åpne samtalen med B. Se merket «Stengt» og teksten «Samtalen er stengt. Ingen av dere kan sende nye meldinger her.», og at det ikke finnes noe felt å skrive i.
 4. Konto B: Åpne samtalen med A. Se det samme: «Stengt» og ikke noe skrivefelt.
 5. Konto A: Gå til «Lån» og åpne lånet. Se avsnittet «Samtale om lånet» med teksten om at vanlig chat er stengt. Trykk «Skriv om lånet».
-6. Konto A: Se at samtalen om lånet åpnes med merket «Bare for å avslutte lånet», og at det står «Omtrent … tegn igjen» under skrivefeltet. Skriv «Kan du levere stigen lørdag kl. 12 ved porten?» og send.
+6. Konto A: Se at samtalen om lånet åpnes med merket «Bare for å avslutte lånet», og at det under skrivefeltet står hvor mange tegn som er igjen. Skriv «Kan du levere stigen lørdag kl. 12 ved porten?» og send.
 7. Konto A: Lim inn en lang tekst (for eksempel fem–seks lange setninger). Se at det står «Meldingen er for lang. Her kan du bare sende korte meldinger om lånet.», og at den ikke blir sendt.
 8. Konto B: Gå til «Lån», åpne lånet og trykk «Gå til samtalen om lånet». Se meldingen fra A, og svar «Ok, lørdag kl. 12.».
 9. Konto B: Trykk «Om samtalen» (tre prikker). Se at det bare finnes «Demp samtalen» og «Fjern fra mine samtaler», og ingen knapp for å stenge samtalen.
@@ -2940,9 +2888,9 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 
 - Egne testkontoer og testting; hendelsene er fiktive.
 - Konto A er eneste administrator av «Testmiljø D06» og er ikke part i lånet.
-- Konto B (utlåner) og Konto D (låntaker) er medlemmer og venner, har aktivert privat chat (K06) og har sendt hverandre minst tre meldinger (K07): «Testmelding 1: hentes fredag», «Testmelding 2: skal ikke sendes inn» og «Testmelding 3: skal ikke sendes inn».
+- Konto B (utlåner) og Konto D (låntaker) er medlemmer og venner og har sendt hverandre minst tre meldinger (K07): «Testmelding 1: hentes fredag», «Testmelding 2: skal ikke sendes inn» og «Testmelding 3: skal ikke sendes inn».
 - B har publisert «Lånetest stige D06» i miljøet. D har bedt om å låne den fra miljøets side (som i L02), og B har godkjent, slik at lånet venter på overlevering.
-- Tre enheter eller nettlesere. D må bruke en enhet der den private chatten er åpnet.
+- Tre enheter eller nettlesere.
 
 **Slik gjør du det**
 
@@ -3099,10 +3047,10 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 | --- | :---: | :---: | --- | --- |
 | S01 | B | 1 | Sjekk at en utenforstående ikke finner skjulte miljøer, ting eller samtaler | Den utenforstående finner ingenting av det skjulte, verken ved å søke eller ved å åpne adressene direkte. Sidene sier «Finnes ikke» eller er tomme, uten navn, ting, medlemmer eller meldinger. |
 | S02 | O | 0 | Finn personvernsiden i appen, og sjekk at den er forståelig og at kontaktadressen virker | Siden «Personvern og sikkerhet» er lett å finne og lett å forstå, og opplysningene der stemmer med hvordan Lånbort faktisk drives. En e-post til kontaktadressen kommer fram til produkteieren. |
-| S03 | O | 1 | Bruk samme konto på mobil og PC, og logg inn og ut i flere nettlesere | Kontoen ser lik ut uansett hvor du logger inn, og utlogging på én enhet logger ikke ut de andre. En ny enhet får ikke se de private samtalene før den er koblet til. |
+| S03 | O | 1 | Bruk samme konto på mobil og PC, og logg inn og ut i flere nettlesere | Kontoen ser lik ut uansett hvor du logger inn, også de private samtalene, og utlogging på én enhet logger ikke ut de andre. |
 | S04 | U | 4 | Sjekk at dobbelttrykk eller nettbrudd ikke gir doble forespørsler eller doble lån | Uansett hvor mange ganger man trykker, eller om nettet faller ut midt i, blir det bare én forespørsel og ett lån. Appen sier fra når den ikke vet om noe kom fram, og det man har fylt ut, går ikke tapt. |
 | S05 | U | 4 | Deaktiver en testkonto som har et pågående lån, og se hva den fortsatt kan gjøre | Etter deaktivering kan kontoen ikke starte noe nytt, og andre ser ikke lenger tingene og siden dens. Den kan fortsatt fullføre lånet den er midt i, og den kan tas i bruk igjen. |
-| S06 | U | 4 | Slett en testkonto uten uavsluttede lån, og sjekk hva som forsvinner og hva som består | Kontoen slettes etter en ny kode på e-post. Navn, profil, ting og vennskap forsvinner, felles lånehistorikk står igjen med «Tidligere bruker» i stedet for navnet, og adressen kan ikke lenger logge inn. |
+| S06 | U | 4 | Slett en testkonto uten uavsluttede lån, og sjekk hva som forsvinner og hva som består | Kontoen slettes etter en ny kode på e-post. Navn, profil, ting og vennskap forsvinner, felles lånehistorikk og den andres private samtale står igjen med «Tidligere bruker» i stedet for navnet, og adressen kan ikke lenger logge inn. |
 | S07 | U | 4 | Prøv å slette en testkonto som har et avtalt lån, og se at lånet ikke forsvinner | Appen lar ikke kontoen slettes så lenge et lån ikke er avsluttet, og sier hva som må avsluttes først, også når lånet blir avtalt mens slettingen pågår. Lånet og motpartens historikk står urørt. |
 | S08 | U | 4 | Sjekk at tidligere venner og medlemmer ikke lenger ser det de har mistet tilgang til | Etter at en ting er slettet, et vennskap er avsluttet eller et miljø er avviklet, ser de som var med fortsatt sin egen historikk, som avsluttede lån. Det de ikke lenger har rett til, og alt for utenforstående, viser «Finnes ikke». |
 | S09 | B | 0 | Sjekk at feil oppdages og varsles, at backupene går, og at ingen persondata lekker | Feil i appen kan finnes igjen i loggene, og produkteieren får e-post når en publisering eller en backup feiler. Backupene tas hver natt og gjenopprettingen øves, og verken loggene eller det offentlige repoet inneholder navn, e-postadresser eller andre personopplysninger. |
@@ -3158,15 +3106,16 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 **Slik gjør du det**
 
 1. Logg inn som Konto A. Trykk på profilbildet ditt øverst for å åpne «Konto». Finn «Personvern og sikkerhet» under «Annet» uten hjelp, og noter om det var lett å finne.
-2. Trykk «Personvern og sikkerhet». Se at siden har disse overskriftene: «Si fra om noe alvorlig», «Innlogging», «Hvem som har ansvaret», «Hva Lånbort lagrer, og hvor lenge», «Hvem som behandler opplysningene for Lånbort» og «Rettighetene dine».
+2. Trykk «Personvern og sikkerhet». Se at siden har disse overskriftene: «Si fra om noe alvorlig», «Innlogging», «Private samtaler», «Hvem som har ansvaret», «Hva Lånbort lagrer, og hvor lenge», «Hvem som behandler opplysningene for Lånbort» og «Rettighetene dine».
 3. Under «Si fra om noe alvorlig»: se om det står e-postadressen sikkerhet@lånbort.no, eller bare «si fra til den som inviterte deg til piloten».
 4. Under «Hvem som har ansvaret»: se om det står navnet på den som driver Lånbort, eller bare «Den som driver Lånbort».
-5. Les «Hva Lånbort lagrer, og hvor lenge». Se at det står at varsler lagres i 180 dager, at svar du ga for å bli med i et miljø lagres til 90 dager etter at du gikk ut, og at backuper lagres i 7 dager.
-6. Produkteier: sammenlign listen under «Hvem som behandler opplysningene for Lånbort» (Supabase, Vercel, Resend og ImprovMX) med tjenestene Lånbort faktisk bruker. Noter om noe mangler eller er feil.
-7. Trykk på e-postadressen under «Si fra om noe alvorlig». Se at e-postprogrammet åpner en ny e-post til adressen. Send fra en annen adresse enn produkteierens en e-post med emnet «Test S02 kontaktkanal» og teksten «Dette er en test, ingen hendelse».
-8. Produkteier: sjekk innboksen. Se om e-posten kommer innen 15 minutter, og svar avsenderen kort at den er mottatt.
-9. Under «Rettighetene dine»: trykk «Kontoen din» og se at du kommer til siden der kontoen kan deaktiveres og slettes. Gå tilbake, trykk «Datatilsynet» og se at Datatilsynets nettside åpnes.
-10. Spør deltakeren, uten at siden vises på nytt: «Hvor sier du fra hvis noen har kommet inn på kontoen din?», «Hvor lenge lagres varslene dine?» og «Hvor sletter du kontoen din?». Noter svarene.
+5. Les «Private samtaler». Se at det står at bare du og den du skriver med kan lese samtalen i Lånbort, at administratorer og de som forvalter Lånbort ikke har tilgang, og når noen i Lånbort unntaksvis kan se meldingene.
+6. Les «Hva Lånbort lagrer, og hvor lenge». Se at det står at varsler lagres i 180 dager, at svar du ga for å bli med i et miljø lagres til 90 dager etter at du gikk ut, og at backuper lagres i 7 dager.
+7. Produkteier: sammenlign listen under «Hvem som behandler opplysningene for Lånbort» (Supabase, Vercel, Resend og ImprovMX) med tjenestene Lånbort faktisk bruker. Noter om noe mangler eller er feil.
+8. Trykk på e-postadressen under «Si fra om noe alvorlig». Se at e-postprogrammet åpner en ny e-post til adressen. Send fra en annen adresse enn produkteierens en e-post med emnet «Test S02 kontaktkanal» og teksten «Dette er en test, ingen hendelse».
+9. Produkteier: sjekk innboksen. Se om e-posten kommer innen 15 minutter, og svar avsenderen kort at den er mottatt.
+10. Under «Rettighetene dine»: trykk «Kontoen din» og se at du kommer til siden der kontoen kan deaktiveres og slettes. Gå tilbake, trykk «Datatilsynet» og se at Datatilsynets nettside åpnes.
+11. Spør deltakeren, uten at siden vises på nytt: «Hvor sier du fra hvis noen har kommet inn på kontoen din?», «Hvor lenge lagres varslene dine?», «Hvor sletter du kontoen din?» og «Hvem kan lese det du skriver i Samtaler?». Noter svarene.
 
 **Testen er bestått når**
 
@@ -3174,36 +3123,35 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 - Siden viste kontaktadressen sikkerhet@lånbort.no og navnet på den som driver Lånbort.
 - Testmeldingen til kontaktadressen kom fram til produkteierens innboks innen 15 minutter.
 - Tidene på siden (180 dager, 90 dager, 7 dager) og listen over leverandører stemte med det produkteieren vet om driften.
-- Deltakeren svarte riktig på minst to av de tre spørsmålene i det siste steget (sikkerhet@lånbort.no, 180 dager, under «Kontoen din»).
+- Siden sa tydelig hvem som kan lese private samtaler, og deltakeren forstod det.
+- Deltakeren svarte riktig på minst tre av de fire spørsmålene i det siste steget (sikkerhet@lånbort.no, 180 dager, under «Kontoen din», bare de to i samtalen).
 - Lenkene «Kontoen din» og «Datatilsynet» virket.
 
 ### S03 – Bruk samme konto på mobil og PC, og logg inn og ut i flere nettlesere
 
 **Prioritet:** O · **Fase:** 1
 
-**Forventet resultat:** Kontoen ser lik ut uansett hvor du logger inn, og utlogging på én enhet logger ikke ut de andre. En ny enhet får ikke se de private samtalene før den er koblet til.
+**Forventet resultat:** Kontoen ser lik ut uansett hvor du logger inn, også de private samtalene, og utlogging på én enhet logger ikke ut de andre.
 
 **Før du starter**
 
-- Konto A med noe innhold: navn, minst én venn, minst én ting under «Mine ting» og minst ett lån eller én forespørsel under «Lån».
-- Privat chat er slått på for Konto A på mobilen (se K06). Har Konto A ikke privat chat, hopp over steg 6, 7 og 11.
+- Konto A med noe innhold: navn, minst én venn, minst én ting under «Mine ting», minst ett lån eller én forespørsel under «Lån» og minst én privat samtale (se K07).
 - En mobil og en PC. På PC-en trengs to ulike nettlesere (for eksempel Chrome og Firefox eller Edge), eller én vanlig og én privat fane.
 - Tilgang til e-postinnboksen til Konto A for innloggingskodene.
 
 **Slik gjør du det**
 
-1. På mobilen, innlogget som Konto A: åpne «Konto». Noter navnet, tallet ved «Venner» og at det står «Aktiv» ved «Kontoen din». Åpne «Mine ting» og «Lån», og noter hva som står der.
+1. På mobilen, innlogget som Konto A: åpne «Konto». Noter navnet, tallet ved «Venner» og at det står «Aktiv» ved «Kontoen din». Åpne «Mine ting», «Lån» og «Samtaler», og noter hva som står der.
 2. På PC-en, i nettleser 1: gå til www.lånbort.no. Skriv e-postadressen til Konto A i «E-postadresse» og trykk «Send kode». Skriv koden fra e-posten i «Kode fra e-posten» og trykk «Bekreft». Se at du kommer rett til «Hjem» uten å måtte registrere deg på nytt.
 3. På PC-en: åpne «Konto», «Mine ting» og «Lån». Se om navn, antall venner, ting og lån er de samme som du noterte på mobilen.
 4. På PC-en: åpne «Konto» › «Varslingsvalg» og skru av én bryter, for eksempel en «På e-post». Åpne «Varslingsvalg» på mobilen (last siden på nytt) og se om samme bryter er av der også. Skru den på igjen etterpå.
 5. På PC-en: åpne «Konto» › «Utseende» og velg «Mørkt». Se at mobilen ikke bytter farge, fordi dette valget bare gjelder enheten det gjøres på. Sett det tilbake etterpå.
-6. På PC-en: åpne «Samtaler». Se at PC-en ikke viser samtalene dine, men tilbyr å koble til enheten («Koble til denne enheten»). Ikke koble til nå.
-7. På mobilen: åpne «Konto» › «Mine enheter». Se at bare mobilen (merket «Denne enheten») står under «Disse kan lese samtalene dine», og ikke PC-en.
+6. På PC-en: åpne «Samtaler». Se at de samme samtalene som på mobilen står der, og at meldingene vises når du åpner en av dem.
+7. På mobilen: åpne «Konto» › «Mine enheter». Se at både mobilen (merket «Denne enheten») og PC-en står i listen.
 8. På PC-en, i nettleser 2: logg inn som Konto A på samme måte som i steg 2. Se at du også her kommer til «Hjem» med samme innhold.
 9. I nettleser 1 på PC-en: åpne «Konto» og trykk «Logg ut». Se at du kommer til innloggingssiden. Last siden på nytt og se at du fortsatt er logget ut.
 10. I nettleser 2 på PC-en og på mobilen: last siden på nytt. Se om begge fortsatt er innlogget som Konto A.
-11. På mobilen: åpne «Konto» og trykk «Logg ut». Se at siden «Logge ut av denne enheten?» forklarer hva mobilen mister (privat chat og samtalene som er lagret der). Trykk «Avbryt», så du ikke mister chatten.
-12. I nettleser 1 på PC-en: logg inn igjen som Konto A. Se om navn, venner, ting og lån fortsatt er de samme.
+11. I nettleser 1 på PC-en: logg inn igjen som Konto A. Se om navn, venner, ting, lån og samtaler fortsatt er de samme.
 
 **Testen er bestått når**
 
@@ -3211,8 +3159,7 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 - Navn, venner, «Mine ting» og «Lån» var like på mobilen og i begge nettleserne på PC-en, også etter utlogging og ny innlogging.
 - Endringen i «Varslingsvalg» på PC-en viste seg på mobilen, mens «Utseende» bare endret seg på enheten der det ble valgt.
 - Utlogging i én nettleser logget ikke ut de andre.
-- PC-en fikk ikke se samtalene uten å kobles til, og «Mine enheter» viste bare mobilen under «Disse kan lese samtalene dine».
-- Mobilen sa hva den ville miste før utlogging, og ingenting ble logget ut da du trykket «Avbryt».
+- Samtalene og meldingene var de samme på mobilen og PC-en, uten noe oppsett på PC-en, og «Mine enheter» viste begge enhetene.
 
 ### S04 – Sjekk at dobbelttrykk eller nettbrudd ikke gir doble forespørsler eller doble lån
 
@@ -3292,13 +3239,14 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 
 **Prioritet:** U · **Fase:** 4
 
-**Forventet resultat:** Kontoen slettes etter en ny kode på e-post. Navn, profil, ting og vennskap forsvinner, felles lånehistorikk står igjen med «Tidligere bruker» i stedet for navnet, og adressen kan ikke lenger logge inn.
+**Forventet resultat:** Kontoen slettes etter en ny kode på e-post. Navn, profil, ting og vennskap forsvinner, felles lånehistorikk og den andres private samtale står igjen med «Tidligere bruker» i stedet for navnet, og adressen kan ikke lenger logge inn.
 
 **Før du starter**
 
 - Bruk en egen testkonto som Konto B, for eksempel «Testkonto Slett», invitert av produkteier. Slettingen kan ikke angres, så bruk aldri en ekte deltakers konto.
 - Konto A og Konto B er venner. Konto B har lånt en ting av Konto A og levert den tilbake, og lånet er avsluttet (se L12 og L13). Gjerne har Konto B også anmeldt lånet (se R01).
 - Konto B eier alene en testting, «Testkonto sag», og er medlem i et testmiljø som Konto A administrerer. Konto B eier ikke selv noe miljø og har ingen pågående lån eller åpne saker.
+- Konto A og Konto B har en privat samtale med minst én melding fra hver av dem (se K07).
 - Konto A har lagret adressen til «Testkonto sag» og til Konto Bs side før testen.
 - To enheter, eller én vanlig og én privat nettleserfane, og tilgang til e-postinnboksen til Konto B.
 
@@ -3311,16 +3259,18 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 5. Som Konto A: åpne «Konto» › «Venner». Se om Konto B fortsatt står der.
 6. Som Konto A: åpne de lagrede adressene til Konto Bs side og til «Testkonto sag». Noter hva hver side viser.
 7. Som Konto A: åpne «Lån» › «Avsluttede lån» og lånet med Konto B. Se om lånet, tingen og datoene står som før, og hva motparten nå heter.
-8. Som Konto A: åpne testmiljøet, trykk «Administrer miljøet» og «Medlemmer». Se om Konto B fortsatt står som medlem.
-9. Hvis Konto B hadde anmeldt lånet: som Konto A, åpne «Konto» og trykk «Se din egen side». Se om anmeldelsen fortsatt står, og om Konto Bs navn vises noe sted.
-10. Vent minst 10 minutter. Gå til www.lånbort.no på enheten til Konto B, skriv e-postadressen til den slettede kontoen og trykk «Send kode». Se at appen svarer «Er … invitert, har vi sendt en kode dit.», og følg med i innboksen i 10 minutter.
-11. Produkteier (valgfritt): logg inn på supabase.com, åpne Lånbort-prosjektet, velg «Authentication» og «Users», og søk etter adressen. Se om den finnes. Ikke slett eller endre noe der.
+8. Som Konto A: åpne «Samtaler» og samtalen med Konto B. Se om meldingene fortsatt står der, hva avsenderen nå heter, og om det går an å skrive.
+9. Som Konto A: åpne testmiljøet, trykk «Administrer miljøet» og «Medlemmer». Se om Konto B fortsatt står som medlem.
+10. Hvis Konto B hadde anmeldt lånet: som Konto A, åpne «Konto» og trykk «Se din egen side». Se om anmeldelsen fortsatt står, og om Konto Bs navn vises noe sted.
+11. Vent minst 10 minutter. Gå til www.lånbort.no på enheten til Konto B, skriv e-postadressen til den slettede kontoen og trykk «Send kode». Se at appen svarer «Er … invitert, har vi sendt en kode dit.», og følg med i innboksen i 10 minutter.
+12. Produkteier (valgfritt): logg inn på supabase.com, åpne Lånbort-prosjektet, velg «Authentication» og «Users», og søk etter adressen. Se om den finnes. Ikke slett eller endre noe der.
 
 **Testen er bestått når**
 
 - Slettingen krevde en ny kode fra e-posten, og Konto B ble logget ut etterpå.
 - Konto B var borte fra Konto As venneliste og fra miljøets medlemsliste, og Konto Bs side og «Testkonto sag» viste «Finnes ikke».
 - Det avsluttede lånet sto fortsatt hos Konto A med samme ting og datoer, med «Tidligere bruker» der Konto Bs navn sto før.
+- Samtalen sto fortsatt hos Konto A med alle meldingene, med «Tidligere bruker» der Konto Bs navn sto før, og uten mulighet til å skrive.
 - En eventuell anmeldelse fra Konto B sto fortsatt, uten Konto Bs navn.
 - Ingen innloggingskode kom til den slettede adressen, og (hvis sjekket) adressen fantes ikke lenger under «Users» i Supabase.
 
@@ -3439,6 +3389,6 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 
 ## Dekning og sluttrapport
 
-Katalogen inneholder **98 manuelle testpunkter** fordelt på åtte områder. Oppdater katalogen gjennom vanlig PR dersom funksjoner blir lagt til/fjernet. Ny ID skal ikke gjenbrukes. Den private journalen må skille mellom «prøvd og bestått», «prøvd og feilet», «blokkert», «ikke relevant» og «ikke prøvd».
+Katalogen inneholder **97 manuelle testpunkter** fordelt på åtte områder. Oppdater katalogen gjennom vanlig PR dersom funksjoner blir lagt til/fjernet. Ny ID skal ikke gjenbrukes. Den private journalen må skille mellom «prøvd og bestått», «prøvd og feilet», «blokkert», «ikke relevant» og «ikke prøvd».
 
 Aggregert status (antall bestått/feilet/blokkert/ikke prøvd per område) kan offentliggjøres etter anonymisering. Ingen statistikk eller resultater foreligger ved opprettelsen av denne katalogen.

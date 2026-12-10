@@ -25,18 +25,15 @@ Må være oppfylt:
 
 ## Port C — Før privat chat aktiveres
 
+Privat chat er en vanlig, serverbasert meldingstjeneste ([ADR-0012](../architecture/decisions/ADR-0012-serverbasert-privat-chat.md), produkteier 10. desember 2026). Kravene erstatter de tidligere kravene for ende-til-ende-kryptert chat (ADR-0010), med uavhengig kryptografisk gjennomgang og pilotunntaket OD-0056.
+
 Må være oppfylt:
-- OD-0005 er avgjort og dokumentert ([ADR-0010](../architecture/decisions/ADR-0010-e2ee-protokoll-enheter-og-recovery.md))
-- chatsidene har CSP uten `unsafe-inline` for skript og ingen tredjepartsskript
-- uavhengig kryptografisk designreview av protokollbruken
-- server/database kan ikke lese privat meldingsklartekst under normal drift
-- nøkkel-/enhetstap har definert UX
-- XSS/CSP/supply-chain-tiltak er testet
-- ingen administratorfunksjon har skjult «dekrypter alt»-vei
-
-Grunnlaget for den uavhengige gjennomgangen, med funnene fra den interne gjennomgangen, står i [e2ee-gjennomgangsgrunnlag.md](e2ee-gjennomgangsgrunnlag.md).
-
-**Unntak for den lukkede piloten (OD-0056, produkteier 11. oktober 2026):** privat chat er på for inviterte deltakere før den uavhengige gjennomgangen, etter [en egen risikovurdering](chat-pilot-risikovurdering.md), med aktiv bekreftelse fra hver bruker før første gangs bruk (PS-COM-023), bare mens piloten er lukket, og med rask avslåing. Unntaket er midlertidig og ingen generell sikkerhetsgodkjenning; den uavhengige gjennomgangen kreves fortsatt før bred lansering (Port E).
+- bare samtalens deltakere leser og skriver, avgjort på serveren; tilgangen har positive og negative tester på databasenivå og i domenet, og hver rute med samtale- eller meldings-ID har probe i WP-70
+- ingen administrator- eller forvalterfunksjon gir tilgang til andres meldinger, og unntaksvis innsyn følger den dokumenterte rutinen ([pilotdrift](pilot-operations.md#innsyn-i-private-meldinger))
+- meldingstekst havner ikke i logger, feilrapporter, domene- eller revisjonshendelser, varsler, e-post eller analyse
+- meldinger krypteres under overføring og ved lagring, også i backuper
+- sidene har CSP uten `unsafe-inline` for skript og ingen tredjepartsskript
+- ingen ende-til-ende-krypteringskode, -ruter, -tabeller eller -avhengigheter står igjen, og det finnes bare ett meldingssystem
 
 ## Port D — Før lukket pilot med reelle brukere
 
@@ -64,7 +61,6 @@ I tillegg til pilotport:
 - OD-0007 juridisk lanseringsgjennomgang er fullført
 - OD-0008 er løst dersom organisasjonen har behovet
 - uavhengig sikkerhetsgjennomgang/penetrasjonstest
-- særskilt E2EE-review dersom chat er aktiv
 - tilgjengelighetsgjennomgang mot gjeldende krav
 - driftsberedskap, restore og hendelseshåndtering er dokumentert
 
@@ -80,21 +76,9 @@ Hver rad sier hva slags sjekk påstanden hviler på:
 
 Oppfylt. Port A er beskrevet under Fase 1 i [implementeringsplanen](README.md). Port B dekkes av domenetestene for WP-31–35 og WP-45, også PS-LOAN-018–019 og PS-LOAN-022 (pgTAP 0054). Sjekk: test.
 
-### Port C: oppfylt med unntak for den lukkede piloten
+### Port C: under ombygging
 
-Privat chat er på i produksjon for inviterte deltakere fra 14. oktober 2026 (`CHAT_ENABLED=pilot` i Vercel, med produkteiers uttrykkelige ja), med det midlertidige unntaket for den uavhengige gjennomgangen som er besluttet i OD-0056 og vurdert i [risikovurderingen](chat-pilot-risikovurdering.md). Den adversarielle sikkerhetsrevisjonen produkteier bestilte 11. oktober 2026 er levert, og funnene er rettet og i produksjon (#204, #207, 14. oktober 2026). Etter at bryteren ble satt, ble det sjekket i produksjon at chatrutene bare svarer innloggede og avviser forespørsler fra andre nettsteder, og at chat kan slås av og på igjen på under halvannet minutt. Produkteier testet samtykket, sending og mottak med to inviterte kontoer 15. oktober 2026.
-
-| Krav | Status | Sjekk |
-| --- | --- | --- |
-| OD-0005 avgjort | Ja ([ADR-0010](../architecture/decisions/ADR-0010-e2ee-protokoll-enheter-og-recovery.md)) | – |
-| CSP uten `unsafe-inline` for skript, ingen tredjepartsskript | Ja, på alle sider, ikke bare chatsidene (#172) | Test; produksjon (CSP-hodet på www.lånbort.no) |
-| Uavhengig kryptografisk designreview | Gjenstår; unntatt i piloten (OD-0056). Grunnlaget er klart ([e2ee-gjennomgangsgrunnlag](e2ee-gjennomgangsgrunnlag.md)). Ingen kjente, alvorlige svakheter står uadressert | Uavhengig; til da intern gjennomgang og [risikovurdering](chat-pilot-risikovurdering.md) |
-| Brukerne bekrefter merknaden før første gangs bruk (PS-COM-023) | Ja. Serveren avviser en chatnøkkel uten bekreftelse | Test; produksjon (produkteier, 15. oktober 2026) |
-| Chat bare for inviterte, og rask avslåing | Ja. `pilot` virker bare mens nye adresser ikke får konto; fjernes bryteren, svarer chat «finnes ikke» ([drift](pilot-operations.md#alvorlige-hendelser)) | Test; produksjon 14. oktober 2026: av etter 86 sekunder, på igjen etter 84 |
-| Serveren kan ikke lese klartekst | Bygget slik og prøvd internt | Test; bekreftes av den uavhengige gjennomgangen |
-| Nøkkel- og enhetstap har definert UX | Bygget: fjerne og avvise enheter, gjenopprettingsnøkkel, tilbakestilling, og utlogging som fjerner enheten der chatten kjører. Der chatten ikke kan åpnes, slettes den lokalt, og serveren stenger enheten ute | Test |
-| XSS, CSP og supply chain er testet | Internt: CSP-tester, `pnpm audit` og Gitleaks i CI | Test; bekreftes etter gjennomgangen |
-| Ingen «dekrypter alt»-vei | Ingen finnes. Saksdokumentasjon (WP-46) er en kopi brukeren selv velger og sender | Intern gjennomgang; bekreftes av den uavhengige |
+Kravene ble endret 10. desember 2026 da ende-til-ende-krypteringen ble avviklet ([ADR-0012](../architecture/decisions/ADR-0012-serverbasert-privat-chat.md), #254). Status for hvert krav settes i sluttgjennomgangen av #254, når den nye chatten og oppryddingen i databasen er i produksjon. Den tidligere statusen, med unntaket for den uavhengige kryptografiske gjennomgangen (OD-0056), står i git-historikken.
 
 ### Port D: oppfylt etter de interne sjekkene
 
@@ -128,6 +112,5 @@ I tillegg er trusselmodellen revidert før piloten ([sikkerhet og trusselmodell]
 | OD-0007 juridisk lanseringsgjennomgang | Åpen |
 | OD-0008, dersom behovet finnes | Åpen |
 | Uavhengig sikkerhetsgjennomgang eller penetrasjonstest | Ikke gjort |
-| Særskilt E2EE-review dersom chat er aktiv | Ikke gjort. Den er den samme som i Port C, og chat er aktiv i piloten med unntaket i OD-0056 |
 | Tilgjengelighetsgjennomgang mot gjeldende krav | Automatisk sjekk (axe) på mobil og desktop i CI. Manuell gjennomgang med skjermleser og det endelige WCAG-målet (PS-NFR-010) gjenstår |
 | Driftsberedskap, restore og hendelseshåndtering dokumentert | Dokumentert for piloten ([drift](pilot-operations.md), [backup](backup-restore.md)). Punktene under «Gjenstår før bred lansering» i [trusselmodellen](../architecture/08-sikkerhet-og-threat-model.md#gjenstår-før-bred-lansering) står igjen |

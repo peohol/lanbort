@@ -48,12 +48,10 @@ Disse tilstandene og mønstrene gjelder alle flater nedenfor og gjentas ikke for
 
 ### Varslingssenteret og varselslenker
 
-**Påkrevd sikkerhetsvarsel ved godkjent ny enhet for privat chat** (PS-COM-003, PS-COM-016; ADR-0010 punkt 5): Tittel «En ny enhet er koblet til privat chat». Tekst «Enheten kan motta nye meldinger fra nå av. Den får ikke tidligere meldinger automatisk. Var det ikke deg, fjern den i Mine enheter.» Varselet leder til Konto › Mine enheter.
-
 - **Oppgave:** se hva som krever oppmerksomhet, forstå hvorfor, og komme til konteksten.
 - **Tilstander:** ulest og lest; markert som lest uten at oppgaven er gjort; handling allerede gjort et annet sted; eldre, leste varsler fra samme låneforløp samlet; nivå (påkrevd, handling, informasjon); varsel om noe brukeren ikke lenger har tilgang til; ingen varsler; lenke fra e-post; åpnet fra hvilket som helst hovedområde og lukket tilbake til samme skjerm, stabel, filter og rulleposisjon.
 - **Ser / handler:** mottakeren.
-- **Regler:** UX-IA-002, UX-IA-011, UX-IA-018, UX-IA-019, UX-INT-010, UX-P08, PS-COM-001–003, PS-COM-016, PS-OBJ-014.
+- **Regler:** UX-IA-002, UX-IA-011, UX-IA-018, UX-IA-019, UX-INT-010, UX-P08, PS-COM-001–003, PS-OBJ-014.
 - **Forløp:** normal.
 - **UI-pakke:** WP-80, og hver pakke peker varsler til sin side.
 
@@ -229,56 +227,25 @@ Ordinær bruker omfatter låntaker, utlåner, eier og medeier av ting, ansvarlig
 #### Samtaler
 
 - **Oppgave:** snakke privat med en annen part, særlig om et konkret lån.
-- **Tilstander:** privat samtale, én per person, med de pågående lånene mellom dere (PS-COM-017); strukturert første kontakt mottatt, der mottakeren kan åpne for fri samtale; smal logistikk-kanal etter blokkering; ingen lesebekreftelser; enheten er ikke koblet; skjult fra egen liste; ingen samtaler.
+- **Tilstander:** privat samtale, én per person, med de pågående lånene mellom dere (PS-COM-017); strukturert første kontakt mottatt, der mottakeren kan åpne for fri samtale; smal logistikk-kanal etter blokkering; ingen lesebekreftelser; skjult fra egen liste; ingen samtaler. Samtalene og hele historikken vises med en gang etter innlogging, på alle enheter, uten oppsett ([ADR-0012](../architecture/decisions/ADR-0012-serverbasert-privat-chat.md)).
 - **Ser / handler:** deltakerne. Ved første kontakt mellom ikke-venner er det bare mottakeren av den strukturerte henvendelsen som kan åpne fri samtale.
 - **Regler:** UX-IA-001, UX-EXC-004, PS-COM-001, PS-COM-004–007, PS-COM-009, PS-COM-017, PS-COM-018, PS-USR-005.
 - **Forløp:** begge.
-- **UI-pakke:** WP-80, med enhetene under [enheter for privat chat](#enheter-for-privat-chat); demping og fjerning fra egen liste («Om samtalen») gjelder også lånelogistikken (PS-COM-007); åpning av fri samtale fra strukturert kontakt står under «Senere» i UI-planen.
+- **UI-pakke:** WP-80, ombygget uten ende-til-ende-kryptering i #254; demping og fjerning fra egen liste («Om samtalen») gjelder også lånelogistikken (PS-COM-007); åpning av fri samtale fra strukturert kontakt står under «Senere» i UI-planen.
 
-#### Enheter for privat chat
+#### Mine enheter
 
-Privat chat leses bare på enheter brukeren selv har godkjent. Innlogging alene gir ingen tilgang til samtalene, og en ny enhet ser bare meldinger som sendes etter at den ble koblet til ([ADR-0010](../architecture/decisions/ADR-0010-e2ee-protokoll-enheter-og-recovery.md)). Flatene under finnes allerede (WP-43) og tas over på designsystemet i WP-80 uten å endre hva de gjør. Som resten av privat chat er de av for ekte brukere til Port C, som krever at nøkkel- og enhetstap har definert UX ([kvalitetsportene](../implementation/quality-gates.md)).
-
-##### Slå på privat chat på første enhet
-
-- **Oppgave:** ta i bruk privat chat første gang, slik at denne enheten blir den første som kan lese samtalene.
-- **Tilstander:** ikke slått på, med kort forklaring og «Slå på privat chat»; slått på, videre til samtalene; «Om krypteringen» sier hva krypteringen beskytter mot og ikke, og at ingen får vite om en melding er lest; chat er åpen i en annen fane; kunne ikke hentes, prøv igjen.
-- **Ser / handler:** brukeren selv, på enheten.
-- **Regler:** PS-COM-004, PS-COM-005, PS-NFR-007, ADR-0010 punkt 3, 13 og 14.
-- **Forløp:** normal.
-- **UI-pakke:** WP-80 (finnes fra WP-43).
-
-##### Koble til en ny enhet
-
-- **Oppgave:** få privat chat på en enhet til når kontoen allerede har chat på en annen.
-- **Tilstander:** enheten er ikke koblet, med forklaring om at den må godkjennes fra en annen enhet og bare ser nye meldinger; QR-kode og en kode på 26 tegn for den som ikke kan skanne; venter på godkjenning; koblet, videre til samtalene, der en samtale som startet før koblingen sier når enheten ble koblet til og at meldinger fra før finnes på enhetene som mottok dem (med mindre de ble overført); koblingen ble ikke fullført eller koden har utløpt, med ny kode; allerede koblet; enheten har mistet nøklene (for eksempel fordi nettleserdataene er slettet) og må logge inn igjen og kobles på nytt.
-- **Ser / handler:** brukeren selv, på den nye enheten. Har brukeren ingen annen enhet med chat, vises veien til [tilbakestilling](#tilbakestill-privat-chat).
-- **Regler:** PS-COM-005, PS-NFR-007, ADR-0010 punkt 5 og 8.
-- **Forløp:** normal.
-- **UI-pakke:** WP-80 (finnes fra WP-43).
-
-##### Godkjenn en ny enhet fra en eksisterende enhet
-
-- **Oppgave:** på en enhet som allerede har chat: godkjenne den nye enheten ved å skanne QR-koden eller skrive inn koden.
-- **Tilstander:** skann med kameraet; skriv inn koden når kameraet mangler eller ikke kan brukes; enheten som ber om tilgang og når den ba, vises før brukeren godkjenner eller avbryter, med navnet og typen den selv oppgir, merket som ubekreftet (PS-COM-024); godkjent; fant ingen enhet med koden (feil, utløpt eller allerede brukt).
-- **Ser / handler:** brukeren selv, på en godkjent enhet. Kameraet brukes bare på denne siden.
-- **Regler:** PS-COM-005, ADR-0010 punkt 5, UX-INT-003.
-- **Forløp:** normal.
-- **UI-pakke:** WP-80 (finnes fra WP-43). Overføring av tidligere meldinger ved kobling er bygget (ADR-0010 punkt 5).
-
-##### Mine enheter
-
-- **Oppgave:** se hvilke enheter som kan lese de private samtalene, fjerne en tapt eller ukjent enhet, og finne veien til å koble til en ny.
-- **Tilstander:** enhetene med navn, ikon for typen, operativsystem og nettleser når de er kjent, og når de ble lagt til, med denne først og merket «Denne enheten»; to med samme navn skilles med starten av enhetens ID; endre navn og type, som vises likt på alle enhetene (PS-COM-024); enheter som venter på godkjenning nå, med navnet og typen de selv oppgir, merket som ubekreftet; fjern en annen enhet, med konsekvensen at den stenges ute med en gang, logges ut og ikke kan lese nye meldinger; fjern denne enheten, med konsekvensen at den mister chatten og alt den har lagret av samtaler, og at brukeren logges ut her; fjernet.
-- **Ser / handler:** brukeren selv, på en godkjent enhet. Nås fra Konto, og fra Samtaler, som viser hvor mange enheter som kan lese samtalene.
-- **Regler:** UX-INT-007, PS-COM-005, ADR-0010 punkt 4 og 7.
+- **Oppgave:** se hvilke enheter kontoen er logget inn på, og logge ut en enhet som er mistet eller ukjent.
+- **Tilstander:** de innloggede enhetene med navn og ikon for typen, operativsystem og nettleser når de er kjent, og når de sist ble brukt, med denne først og merket «Denne enheten»; logg ut en annen enhet, med konsekvensen at den må logge inn på nytt for å bruke Lånbort; logget ut. Navn og type foreslås ut fra det nettleseren selv sier og er bare visning (PS-COM-024).
+- **Ser / handler:** brukeren selv. Nås fra Konto.
+- **Regler:** UX-INT-007, PS-COM-024; ADR-0012 punkt 9.
 - **Forløp:** begge.
-- **UI-pakke:** WP-80 (finnes fra WP-43).
+- **UI-pakke:** #254 (AP4). Tidligere var Mine enheter chat-enhetene for ende-til-ende-krypteringen, med kobling, godkjenning, gjenopprettingsnøkkel og tilbakestilling (ADR-0010); de flatene er fjernet.
 
 #### Konto og innstillinger
 
 - **Oppgave:** forvalte egen konto, relasjoner, saker og varsler.
-- **Tilstander:** venner, forespørsler og blokkerte; nye venner på e-post og med QR-kode («Legg til venner» under Venner: «Inviter en person» for den som kan invitere nye deltakere i piloten, ellers «Venneforespørsel på e-post»; «Min QR-kode» med nedtelling og kode å skrive inn; «Skann QR-kode» med kamera der nettleseren kan, ellers mobilens kamera eller koden skrevet inn; åpne invitasjoner under «Sendt på e-post» med «Trekk», og samme bekreftelse uansett adresse); egne saker; varslingsvalg per nivå; Mine enheter for privat chat, med hvor mange enheter som kan lese samtalene; profilfelt og synlighet; slette konto, med hva som hindrer sletting; logge ut, og på en enhet med privat chat først hva enheten mister (ADR-0010 punkt 7).
+- **Tilstander:** venner, forespørsler og blokkerte; nye venner på e-post og med QR-kode («Legg til venner» under Venner: «Inviter en person» for den som kan invitere nye deltakere i piloten, ellers «Venneforespørsel på e-post»; «Min QR-kode» med nedtelling og kode å skrive inn; «Skann QR-kode» med kamera der nettleseren kan, ellers mobilens kamera eller koden skrevet inn; åpne invitasjoner under «Sendt på e-post» med «Trekk», og samme bekreftelse uansett adresse); egne saker; varslingsvalg per nivå; [Mine enheter](#mine-enheter); profilfelt og synlighet; slette konto, med hva som hindrer sletting; logge ut.
 - **Ser / handler:** brukeren selv.
 - **Regler:** UX-IA-003, UX-IA-020, UX-PRIV-001, PS-USR-002, PS-USR-013–015, PS-COM-002, PS-COM-003, PS-ADM-004, PS-ADM-005, PS-ADM-012.
 - **Forløp:** begge.
@@ -397,20 +364,11 @@ Privat chat leses bare på enheter brukeren selv har godkjent. Innlogging alene 
 #### Slette konto
 
 - **Oppgave:** slette egen konto og forstå hva som forsvinner og hva som består.
-- **Tilstander:** hindringer (pågående lån, ansvar, saker, miljøeierskap); konsekvensvisning; slettet, med «Tidligere bruker» i felles historikk.
+- **Tilstander:** hindringer (pågående lån, ansvar, saker, miljøeierskap); konsekvensvisning; slettet, med «Tidligere bruker» i felles historikk og i private samtaler hos den andre.
 - **Ser / handler:** brukeren selv.
 - **Regler:** UX-INT-007, UX-PRIV-010, PS-ADM-004–006, PS-USR-010.
 - **Forløp:** avvik.
 - **UI-pakke:** WP-80 på den eksisterende Konto-siden.
-
-#### Tilbakestill privat chat
-
-- **Oppgave:** få privat chat igjen når brukeren ikke lenger har noen godkjent enhet å koble fra.
-- **Tilstander:** konsekvensvisning før start: denne enheten får nye nøkler, alle andre enheter stenges ute, meldinger fra før kan ikke leses på nye enheter, og de brukeren skriver med får beskjed om at sikkerhetskoden er endret; kode sendt til e-posten for å bekrefte at det er brukeren; feil eller utløpt kode; for mange forsøk; tilbakestilt, med påkrevd varsel og e-post om tilbakestillingen. Hos kontaktene: «Sikkerhetskoden til … er endret», som må godtas før samtalen fortsetter.
-- **Ser / handler:** brukeren selv, fra en enhet som ikke er koblet eller har mistet nøklene, og fra Mine enheter. Kontaktene godtar den nye sikkerhetskoden i samtalen.
-- **Regler:** UX-INT-003, UX-INT-007, PS-COM-005, PS-NFR-007, ADR-0010 punkt 3, 7 og 8.
-- **Forløp:** avvik.
-- **UI-pakke:** WP-80 (finnes fra WP-43). Har brukeren en gjenopprettingsnøkkel, hentes privat chat og de sikkerhetskopierte meldingene tilbake med den (`/samtaler/gjenopprett`, PS-COM-019); tilbakestilling er veien når nøkkelen også mangler.
 
 ## Miljøadministrator
 
@@ -605,10 +563,10 @@ Alle sidene i UX-IA-modellens liste over sentrale sider er dekket:
 | Opprett/rediger objekt  | [Registrer og rediger en ting](#registrer-og-rediger-en-ting)                                                | WP-81                |
 | Miljø                   | [Miljøets side](#miljøets-side), [administrer miljøet](#administrer-miljøet)                                 | WP-84, WP-85         |
 | Lån / lånedetalj        | [Lån](#lån), [forespørselens side](#forespørselens-side), [lånets side](#lånets-side)                        | WP-80, WP-83, WP-87  |
-| Samtaler                | [Samtaler](#samtaler), [enheter for privat chat](#enheter-for-privat-chat), [tilbakestilling](#tilbakestill-privat-chat) | WP-80                |
+| Samtaler                | [Samtaler](#samtaler)                                                                                        | WP-80                |
 | Varslingssenter         | [Varslingssenteret](#varslingssenteret-og-varselslenker)                                                     | WP-80                |
 | Profil / bruker         | [Personens side](#personens-side)                                                                            | WP-86                |
-| Konto og innstillinger  | [Konto og innstillinger](#konto-og-innstillinger)                                                            | WP-80, WP-86, WP-88 |
+| Konto og innstillinger  | [Konto og innstillinger](#konto-og-innstillinger), [Mine enheter](#mine-enheter)                              | WP-80, WP-86, WP-88 |
 | Sak                     | [Sakens side for en part](#sakens-side-for-en-part)                                                          | WP-88                |
 | Rollebasert arbeidskø   | [Miljøets sakskø](#miljøets-sakskø-og-saksbehandling), [plattformkø](#plattformkø)                           | WP-88                |
 

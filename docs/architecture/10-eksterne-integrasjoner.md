@@ -32,7 +32,7 @@ Første webimplementasjon bruker standard **Web Push/VAPID** uten ekstra push-le
 
 ## Objekt-/filstorage
 
-Lagring må støtte private objekter og tidsbegrenset autorisert tilgang. E2EE-vedlegg lagres som ciphertext og skal ikke bruke samme «server kan lese»-antakelse som ordinære objektbilder.
+Lagring må støtte private objekter og tidsbegrenset autorisert tilgang.
 
 Første implementasjon bruker **Supabase Storage** med private buckets og servervalidert eller kortlivet signert tilgang.
 

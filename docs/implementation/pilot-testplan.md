@@ -13,7 +13,7 @@ Målet er å undersøke om vanlige brukere klarer å låne og låne bort ting ut
 - Egne testkontoer og testting brukes til destruktive og konfliktfylte scenarioer; reelle konflikter skal ikke fremprovoseres.
 - Produkteier er ansvarlig for pilotdeltakere, sikkerhetshendelser, prioriteringer og beslutning om utvidelse/avslutning.
 
-**Ikke med i piloten:** Vipps/ny identitetsmodell, betalingsabonnement, globale plattformforvalterinngrep, representanttilgang og andre ikke-aktiverte funksjoner. At disse ikke tilbys feilaktig, inngår i testen. Privat chat er aktivert i den lukkede piloten etter det dokumenterte midlertidige unntaket i [chat-risikovurderingen](chat-pilot-risikovurdering.md); uavhengig kryptografisk gjennomgang gjenstår før bred lansering.
+**Ikke med i piloten:** Vipps/ny identitetsmodell, betalingsabonnement, globale plattformforvalterinngrep, representanttilgang og andre ikke-aktiverte funksjoner. At disse ikke tilbys feilaktig, inngår i testen. Privat chat er en vanlig, privat meldingstjeneste som er på for alle deltakerne ([risikovurderingen](chat-pilot-risikovurdering.md)).
 
 ## 2. Oppbevaring, synlighet og tilgang – obligatorisk
 
@@ -50,7 +50,7 @@ Oppbevar koblingen mellom deltakerpseudonym og faktisk person **adskilt og tilga
 | **1. Førstegangsbruk** | Dag 1–3, 2–3 personer | Invitasjon, konto, navigasjon, vennskap, miljøinnmelding, registrere ting, første forespørsel, chat; observer uten å instruere på forhånd | Kjerneflytene kan fullføres; P0/P1 stoppere er rettet |
 | **2. Hele panelet** | Dag 4–10 | Inviter øvrige, opprett miljøtyper, roller og ting; prøv medlemskap, QR/e-post-vennskap, publisering, søk og varsler | Deltakerne kan bli aktive og finne ting uten systematisk teknisk hinder |
 | **3. Vanlige lån** | Dag 11–20 | Faktiske vennelån og miljølån over flere dager; godkjenning/avslag, overlevering, chat, endringer, retur, anmeldelser | Gjentatte normalforløp fungerer fra start til slutt uten fastlåst status |
-| **4. Kontrollerte avvik** | Dag 21–28 | Dobbelbooking, kansellering, endrede vilkår, blokkering, returtvist, skade som testdata, lokalt moderering, medeierskap, kontosletting, chat-enheter, miljøavvikling | Alle utvidede scenarioer er testet eller unntaket er begrunnet |
+| **4. Kontrollerte avvik** | Dag 21–28 | Dobbelbooking, kansellering, endrede vilkår, blokkering, returtvist, skade som testdata, lokalt moderering, medeierskap, kontosletting, personvern i chat, miljøavvikling | Alle utvidede scenarioer er testet eller unntaket er begrunnet |
 | **5. Selvstendig bruk og avslutning** | Dag 29–35 | Reduser instruksjoner; observer frivillige returer og nye lån; intervjuer; sluttrapport, behandling av aktive forpliktelser | Fullstendig registrert dekning og eksplisitt beslutning om neste fase |
 <!-- generert:pilot-faser slutt -->
 
@@ -129,7 +129,7 @@ Store funksjons- og designendringer utsettes som hovedregel til etter piloten. A
 
 Behold `peohol/lanbort` offentlig inntil en egen gjennomgang eventuelt gir en annen begrunnelse. Offentlig kildekode er ikke en erstatning for sikkerhet, og privat kildekode er ikke et vern for deltakerjournaler. Kildekode som tidligere var offentlig, kan finnes andre steder. Endret repo-synlighet kan påvirke eksterne sårbarhetsrapporter og enkelte GitHub-sikkerhetsfunksjoner.
 
-**Bygg en liten, separat pilotflate innenfor den eksisterende Lånbort-appen før hele panelet inviteres.** Den skal være tilgjengelig bare for pilotansvarlig, bruke eksisterende innlogging og sikkerhetsmønstre, gi ett-trykks statusoppdateringer og vise fremdrift fra de 98 faste testcase-ID-ene. Bruk Supabase til en append-only resultatjournal, uten skrivearbeid i GitHubs tekstredigerer. Se [pilot-ui.md](pilot-ui.md) for nødvendig funksjonalitet og sikkerhetskontroller. Ikke bygg en egen tjeneste eller generelt administratorrammeverk. Ingen slik løsning eller repo-synlighetsendring er implementert av dokumentasjonsplanen.
+**Bygg en liten, separat pilotflate innenfor den eksisterende Lånbort-appen før hele panelet inviteres.** Den skal være tilgjengelig bare for pilotansvarlig, bruke eksisterende innlogging og sikkerhetsmønstre, gi ett-trykks statusoppdateringer og vise fremdrift fra de 97 faste testcase-ID-ene. Bruk Supabase til en append-only resultatjournal, uten skrivearbeid i GitHubs tekstredigerer. Se [pilot-ui.md](pilot-ui.md) for nødvendig funksjonalitet og sikkerhetskontroller. Ikke bygg en egen tjeneste eller generelt administratorrammeverk. Ingen slik løsning eller repo-synlighetsendring er implementert av dokumentasjonsplanen.
 
 ## Referanser
 
@@ -137,5 +137,5 @@ Behold `peohol/lanbort` offentlig inntil en egen gjennomgang eventuelt gir en an
 - [Drift av den lukkede piloten](pilot-operations.md)
 - [Kvalitetsporter](quality-gates.md)
 - [Backup og gjenoppretting](backup-restore.md)
-- [Sikkerhetsvurdering av pilotchat](chat-pilot-risikovurdering.md)
+- [Risikovurdering for privat chat](chat-pilot-risikovurdering.md)
 - [Skjerm- og flytinventar](../ux/08-skjerm-og-flytinventar.md)

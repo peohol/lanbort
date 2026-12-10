@@ -36,7 +36,7 @@ Pilotansvarlig finner «Pilot» under Konto → Annet. Deltakere finner «Mine p
 
 ### Testkatalogen
 
-De 98 testene står i én kilde, `packages/contracts/src/pilot-cases.ts` (med områder og faser i `pilot-catalogue.ts`), som appen bruker direkte. Hver test har en kort tittel, forventet resultat i klart språk, hva som må være klart før du starter, stegene i rekkefølge og hva som må ses for at testen er bestått. Tabellene og instruksene i [testmatrisen](pilot-testmatrise.md) og fasetabellen i [testplanen](pilot-testplan.md) lages fra den med `pnpm pilot:docs`, og CI stopper hvis de ikke stemmer. En test-ID gjenbrukes aldri. Endret ordlyd lagres som en ny revisjon første gang den brukes, så tidligere resultater beholder ordlyden de ble testet mot.
+De 97 testene står i én kilde, `packages/contracts/src/pilot-cases.ts` (med områder og faser i `pilot-catalogue.ts`), som appen bruker direkte. Hver test har en kort tittel, forventet resultat i klart språk, hva som må være klart før du starter, stegene i rekkefølge og hva som må ses for at testen er bestått. Tabellene og instruksene i [testmatrisen](pilot-testmatrise.md) og fasetabellen i [testplanen](pilot-testplan.md) lages fra den med `pnpm pilot:docs`, og CI stopper hvis de ikke stemmer. En test-ID gjenbrukes aldri. Endret ordlyd lagres som en ny revisjon første gang den brukes, så tidligere resultater beholder ordlyden de ble testet mot.
 
 ### Data og sikkerhet
 
@@ -47,7 +47,7 @@ De 98 testene står i én kilde, `packages/contracts/src/pilot-cases.ts` (med om
 
 ## Formål og grenser
 
-- Styringsdokumentet ligger i [pilot-testplan.md](pilot-testplan.md). Den kanoniske katalogen har [98 stabile test-ID-er](pilot-testmatrise.md).
+- Styringsdokumentet ligger i [pilot-testplan.md](pilot-testplan.md). Den kanoniske katalogen har [97 stabile test-ID-er](pilot-testmatrise.md).
 - Testeren skal kunne registrere et testresultat fra mobil på få trykk uten GitHub-konto og uten kode- eller filredigering.
 - **Fremdrift lagres som strukturerte private data i Supabase**, ikke ved å endre Markdown, offentlige GitHub-issues, chatmeldinger eller appens ordinære låneposter.
 - Løsningen skal ikke kreve nye betalte tjenester. Gjenbruk Next.js, Supabase, gjeldende innlogging, UI-komponenter, logging og backup.
@@ -106,9 +106,9 @@ Lag et lite, separat pilotdomene med databasemigrasjon og tester. Et mulig minst
 5. **Revisjonshendelser:** append-only hvem registrerte/endres, hva som ble endret, og når. Ingen stille omskriving.
 6. **Avviksreferanser:** alvorlighetsgrad, status, testcase-ID-er, sanert problemtekst, eventuelt intern privat lenke.
 
-Hold en **énkildemodell for testdefinisjonene**: ved implementering flyttes de 98 ID-ene til en maskinlesbar katalog i repoet som også genererer/validerer Markdown-matrisen i CI, eller brukes en tilsvarende CI-verifisert byggeprosess. Ikke vedlikehold separate definisjoner for appen og dokumentet manuelt. Versjonér katalogen slik at endret ordlyd ikke omskriver tidligere testresultater. Ikke gjenbruk slettede ID-er.
+Hold en **énkildemodell for testdefinisjonene**: ved implementering flyttes de 97 ID-ene til en maskinlesbar katalog i repoet som også genererer/validerer Markdown-matrisen i CI, eller brukes en tilsvarende CI-verifisert byggeprosess. Ikke vedlikehold separate definisjoner for appen og dokumentet manuelt. Versjonér katalogen slik at endret ordlyd ikke omskriver tidligere testresultater. Ikke gjenbruk slettede ID-er.
 
-Resultatjournalen må ikke gi den interne testrollen ekstra adgang til vanlige brukeres private lån, E2EE-meldinger eller personopplysninger. Et testcase kan knyttes til et **pseudonym** eller et frivillig referansenummer, ikke til en skjult ekstra-lesetilgang til produksjonsobjekter.
+Resultatjournalen må ikke gi den interne testrollen ekstra adgang til vanlige brukeres private lån, private meldinger eller personopplysninger. Et testcase kan knyttes til et **pseudonym** eller et frivillig referansenummer, ikke til en skjult ekstra-lesetilgang til produksjonsobjekter.
 
 ## Personvern og sikkerhet
 

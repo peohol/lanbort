@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 const days = (ms: number) => Math.round(ms / (24 * 60 * 60 * 1000));
 
 /**
- * How signing in works (an e-mail code, never a password), who is
+ * How signing in works (an e-mail code, never a password), who can read
+ * private messages (ADR-0012), who is
  * responsible for the user's data, how long it is kept (OD-0002,
  * docs/implementation/retention.md), who processes it, and where to report
  * something serious (Port D, docs/implementation/pilot-operations.md).
@@ -54,6 +55,23 @@ export default async function PrivacyPage() {
         </p>
       </section>
 
+      <section aria-labelledby="samtaler">
+        <h2 id="samtaler">Private samtaler</h2>
+        <p>
+          Det du skriver i Samtaler, kan bare du og den du skriver med lese i
+          Lånbort. Administratorer i miljøene og de som forvalter Lånbort, har
+          ingen tilgang. Meldingene lagres kryptert hos Lånbort, og du ser dem
+          på alle enhetene du logger inn på.
+        </p>
+        <p>
+          Ingen i Lånbort leser meldingene i vanlig drift. Det skjer bare
+          unntaksvis, når loven krever det eller du selv ber om innsyn, og da
+          bare det som trengs, og det blir alltid skrevet ned. Vil du at noen
+          skal se en melding, for eksempel i en sak, velger du selv å legge den
+          fram.
+        </p>
+      </section>
+
       <section aria-labelledby="ansvar">
         <h2 id="ansvar">Hvem som har ansvaret</h2>
         <p>
@@ -73,6 +91,11 @@ export default async function PrivacyPage() {
             gang, og fra innloggingen og bildelageret kort etter.
           </li>
           <li>Tingene dine og bildene av dem, til du sletter dem.</li>
+          <li>
+            Private meldinger, så lenge samtalen finnes for minst én av dere.
+            Sletter du kontoen, beholder den andre samtalen, men uten navnet
+            ditt. Når ingen av dere har konto lenger, slettes samtalen.
+          </li>
           <li>
             Lån, anmeldelser og saker du har vært med i, gjennom hele piloten,
             fordi de også er de andres historikk. Sletter du kontoen, står de

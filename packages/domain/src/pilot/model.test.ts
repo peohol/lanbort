@@ -98,12 +98,14 @@ describe("the pilot's progress", () => {
     const sum = (groups: readonly { total: number }[]) =>
       groups.reduce((total, group) => total + group.total, 0);
 
-    expect(progress.total).toBe(98);
+    const total = pilotCases.length;
+
+    expect(progress.total).toBe(total);
     expect(progress.counts.passed).toBe(11);
-    expect(progress.counts.not_started).toBe(87);
-    expect(sum(progress.byArea)).toBe(98);
-    expect(sum(progress.byPhase)).toBe(98);
-    expect(sum(progress.byPriority)).toBe(98);
+    expect(progress.counts.not_started).toBe(total - 11);
+    expect(sum(progress.byArea)).toBe(total);
+    expect(sum(progress.byPhase)).toBe(total);
+    expect(sum(progress.byPriority)).toBe(total);
   });
 });
 
