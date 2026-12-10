@@ -108,7 +108,11 @@ test("the pilot lead runs the pilot from a phone, and a participant sees only th
     .getByRole("navigation", { name: "Piloten" })
     .getByRole("link", { name: "Oversikt" })
     .click();
-  await expect(lead.page.getByText("Viser 98 av 98 oppgaver")).toBeVisible();
+  await expect(
+    lead.page.getByText(
+      `Viser ${pilotCases.length} av ${pilotCases.length} oppgaver`,
+    ),
+  ).toBeVisible();
   await expect(lead.page.locator("#phase-0")).toBeVisible();
   await expect(lead.page.locator("#phase-1")).toBeVisible();
   await expect(
@@ -121,7 +125,11 @@ test("the pilot lead runs the pilot from a phone, and a participant sees only th
   await lead.page
     .getByRole("button", { name: "Registrer D10 som bestått" })
     .click();
-  await expect(lead.page.getByText("Viser 97 av 98 oppgaver")).toBeVisible();
+  await expect(
+    lead.page.getByText(
+      `Viser ${pilotCases.length - 1} av ${pilotCases.length} oppgaver`,
+    ),
+  ).toBeVisible();
 
   // A failure on the test's own page, with its defect.
   const defect = `Koden kom ikke ${uniqueWord()}`;
@@ -265,7 +273,7 @@ test("the pilot lead runs the pilot from a phone, and a participant sees only th
   });
   const { id: campaignId } = await next.json();
 
-  // An isolated campaign at its conclusion: all 98 tests have a result, so
+  // An isolated campaign at its conclusion: every test has a result, so
   // the default "remaining tasks" view is empty. Its phase must still show.
   const after = owner();
   const { user_id: leadId } = await after
@@ -329,7 +337,9 @@ test("the pilot lead runs the pilot from a phone, and a participant sees only th
     .execute();
 
   await lead.page.goto("/pilot");
-  await expect(lead.page.getByText("Viser 0 av 98 oppgaver")).toBeVisible();
+  await expect(
+    lead.page.getByText(`Viser 0 av ${pilotCases.length} oppgaver`),
+  ).toBeVisible();
   await expect(lead.page.locator("#phase-5")).toContainText(
     "Selvstendig bruk og avslutning",
   );
