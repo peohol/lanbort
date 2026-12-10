@@ -51,6 +51,12 @@ export interface AuthConfig {
   publishableKey: string;
   /** Secure cookies everywhere except plain-http local development. */
   secureCookies: boolean;
+  /**
+   * The browser's user agent, passed on so the provider keeps it with the
+   * session it starts or renews: how a signed-in device is told apart in
+   * Mine enheter (ADR-0012 §9). Nothing trusts it.
+   */
+  userAgent?: string | null | undefined;
 }
 
 function providerError(error: unknown, invalidCodeOnClientError = false) {
@@ -121,6 +127,9 @@ export function createAuthGateway(
       sameSite: "lax",
       path: "/",
     },
+    ...(config.userAgent && {
+      global: { headers: { "User-Agent": config.userAgent.slice(0, 512) } },
+    }),
   });
   const auth = client.auth;
 

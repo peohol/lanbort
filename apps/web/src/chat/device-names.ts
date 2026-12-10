@@ -1,82 +1,13 @@
-import type {
-  ChatDeviceBrowser,
-  ChatDeviceDescription,
-  ChatDeviceKind,
-  ChatDeviceLabel,
-  ChatDeviceSystem,
-  ChatLinkRequest,
-} from "@lanbort/contracts";
-import { productTimeZone } from "@lanbort/contracts";
-import type { ChatIconName } from "./chat-icon";
+import type { ChatDeviceLabel, ChatLinkRequest } from "@lanbort/contracts";
+import { suggestedName } from "@/devices/device-names";
 
-const addedFormat = new Intl.DateTimeFormat("nb-NO", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: productTimeZone,
-});
-
-export const deviceKindLabels: Record<ChatDeviceKind, string> = {
-  mobile: "Mobil",
-  tablet: "Nettbrett",
-  computer: "PC",
-};
-
-const systemLabels: Record<ChatDeviceSystem, string> = {
-  windows: "Windows",
-  macos: "macOS",
-  ios: "iOS",
-  ipados: "iPadOS",
-  android: "Android",
-  chromeos: "ChromeOS",
-  linux: "Linux",
-};
-
-const browserLabels: Record<ChatDeviceBrowser, string> = {
-  chrome: "Chrome",
-  edge: "Edge",
-  firefox: "Firefox",
-  safari: "Safari",
-  opera: "Opera",
-  samsung: "Samsung Internet",
-  brave: "Brave",
-};
-
-/** What a kind of device is called on its own system. */
-const productNames: Partial<Record<string, string>> = {
-  "ios mobile": "iPhone",
-  "ipados tablet": "iPad",
-  "macos computer": "Mac",
-  "chromeos computer": "Chromebook",
-};
-
-const kindWord = (kind: ChatDeviceKind) =>
-  kind === "computer" ? "PC" : deviceKindLabels[kind].toLowerCase();
-
-/** «iPhone», «Windows-PC», «Android-nettbrett», or just «Nettbrett». */
-function deviceWord({ kind, system }: ChatDeviceDescription) {
-  if (kind && system) {
-    return (
-      productNames[`${system} ${kind}`] ??
-      `${systemLabels[system]}-${kindWord(kind)}`
-    );
-  }
-  return kind ? deviceKindLabels[kind] : system && systemLabels[system];
-}
-
-/**
- * The name suggested from what a device is: «Windows-PC · Edge», «iPhone ·
- * Safari». Null when nothing is known, so nothing is made up.
- */
-export function suggestedName(description: ChatDeviceDescription) {
-  const word = deviceWord(description);
-  if (!word) return null;
-  return description.browser
-    ? `${word} · ${browserLabels[description.browser]}`
-    : word;
-}
+export {
+  dateTime as addedAt,
+  deviceDetails,
+  deviceIcon,
+  deviceKindLabels,
+  suggestedName,
+} from "@/devices/device-names";
 
 /** A device's label, or what a device waiting to be linked says it is. */
 export interface Named {
@@ -143,20 +74,6 @@ export function distinctNames(devices: readonly Named[]) {
   );
 }
 
-/** The system and browser, when known: «iOS · Safari». */
-export const deviceDetails = (label: ChatDeviceLabel | null | undefined) =>
-  [
-    label?.system && systemLabels[label.system],
-    label?.browser && browserLabels[label.browser],
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-/** The kind's own icon; a kind no one has said, a neutral one. */
-export const deviceIcon = (
-  label: ChatDeviceLabel | null | undefined,
-): ChatIconName => label?.kind ?? "anyDevice";
-
 /**
  * How many devices can read the conversations, where Mine enheter is
  * offered: «2 enheter kan lese samtalene dine».
@@ -172,6 +89,3 @@ export function readersText({
     ? "Privat chat er ikke slått på"
     : `${count === 1 ? "1 enhet kan" : `${count} enheter kan`} lese samtalene dine`;
 }
-
-/** When a device was added: «3. mars 2026 kl. 12:10». */
-export const addedAt = (iso: string) => addedFormat.format(new Date(iso));

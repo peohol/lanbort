@@ -7,10 +7,11 @@ import { accountHref } from "./areas";
  */
 export const chatHref = "/samtaler";
 /**
- * «Mine enheter» belongs to the account, not to Samtaler, which only says
- * how many devices can read the conversations and leads here.
+ * The devices that can read the conversations, under Mine enheter in the
+ * account (which lists the devices signed in), until private chat has no
+ * devices of its own (ADR-0012 §10). Samtaler says how many and leads here.
  */
-export const chatDevicesHref = `${accountHref}/enheter`;
+export const chatDevicesHref = `${accountHref}/enheter/privat-chat`;
 /**
  * Back in Mine enheter after declining the device that waited, with what
  * became of it (`declineOutcomes`).
@@ -49,7 +50,7 @@ export const chatWithHref = (userId: string, context?: ChatContext) =>
 export const chatAboutHref = (conversationId: string) =>
   `${chatConversationHref(conversationId)}/om`;
 
-/** The chat pages: Samtaler and Mine enheter, each with what lies below it. */
+/** The chat pages: Samtaler and chat's devices, each with what lies below it. */
 const chatPageRoots = [chatHref, chatDevicesHref];
 
 /** Whether a path is one of the chat pages. */
@@ -58,7 +59,15 @@ export const isChatPage = (pathname: string) =>
     (root) => pathname === root || pathname.startsWith(`${root}/`),
   );
 
-/** Where Mine enheter was, under Samtaler: old links still lead there. */
+/**
+ * Where chat's devices were, under Samtaler and then as Mine enheter: old
+ * links still lead there.
+ */
 export const movedChatPages = [
   { from: `${chatHref}/enheter`, to: chatDevicesHref },
+  { from: `${accountHref}/enheter/koble`, to: `${chatDevicesHref}/koble` },
+  {
+    from: `${accountHref}/enheter/gjenopprettingsnokkel`,
+    to: `${chatDevicesHref}/gjenopprettingsnokkel`,
+  },
 ];

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { type Agent, describeAgent } from "./device-detection";
+import {
+  type Agent,
+  describeAgent,
+  describeUserAgent,
+} from "./device-detection";
 
 const chromium = (brand: string, platform: string, mobile = false) => ({
   brands: [
@@ -153,5 +157,30 @@ const cases: [string, Agent, ReturnType<typeof describeAgent>][] = [
 describe("describing a device by its browser", () => {
   it.each(cases)("%s", (_name, agent, expected) => {
     expect(describeAgent(agent)).toEqual(expected);
+  });
+});
+
+describe("describing a signed-in device by the user agent alone", () => {
+  const mac =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15";
+
+  it("says macOS but not what kind of device, since an iPad reads the same", () => {
+    expect(describeUserAgent(mac)).toEqual({
+      kind: null,
+      system: "macos",
+      browser: "safari",
+    });
+  });
+
+  it("knows a phone that says it is one", () => {
+    expect(
+      describeUserAgent(
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36",
+      ),
+    ).toEqual({ kind: "mobile", system: "android", browser: "chrome" });
+  });
+
+  it("is nothing when the browser said nothing", () => {
+    expect(describeUserAgent(null)).toBeNull();
   });
 });
