@@ -248,15 +248,17 @@ Saksbehandleren kan senere kommunisere separat med partene og eventuelt åpne ny
 
 Ved en miljøbasert lånetvist er administratoren **mekler, ikke dommer**. Saksprosessen skal støtte kommunikasjon og dokumentasjon, men ikke gi administratoren myndighet til å fastsette skyld, erstatningsansvar eller andre bindende privatrettslige konsekvenser.
 
-## Ende-til-ende-kryptering
+## Privat kommunikasjon
 
 Lånbort skal skille tydelig mellom **privat part-til-part-kommunikasjon** og kommunikasjon som er del av en administrativ eller formell prosess.
 
 ### Privat chat
 
-Vanlig privat chat mellom to brukere skal som produktmål være **ende-til-ende-kryptert**.
+Vanlig privat chat mellom to brukere er **privat for deltakerne**, slik man kjenner det fra andre markedsplasser med meldingsfunksjon. Meldingene lagres hos Lånbort, kryptert under overføring og ved lagring, og er tilgjengelige på alle brukerens enheter rett etter innlogging. Bare deltakerne har tilgang i appen, og Lånbort leser dem ikke.
 
-Det samme gjelder fritekst og private vedlegg i samtalen rundt et konkret lån mellom utlåner og låntaker.
+Det samme gjelder fritekst i samtalen rundt et konkret lån mellom utlåner og låntaker.
+
+Lånbort er en utlånsplattform, ikke en sikker meldingstjeneste. Ende-til-ende-kryptering var et tidligere produktmål, men ga mer kompleksitet og friksjon enn formålet og risikobildet tilsier, og ble avviklet 10. desember 2026.
 
 At et lån oppstod gjennom et miljø skal ikke gi miljøadministratorer tilgang til den private samtalen mellom partene.
 
@@ -273,7 +275,7 @@ Dette omfatter blant annet:
 - returbekreftelser
 - lånestatus og andre strukturerte hendelser
 
-Lånbort må kunne behandle slike data for å gjennomføre selve lånefunksjonen, selv om privat fritekst rundt hendelsene er ende-til-ende-kryptert.
+Lånbort må kunne behandle slike data for å gjennomføre selve lånefunksjonen, uavhengig av den private friteksten rundt hendelsene.
 
 ### Administrative samtaler og saker
 
@@ -287,7 +289,7 @@ Dette gjelder blant annet:
 - rapporter og modereringssaker
 - kommunikasjon med plattformforvaltere
 
-Slik kommunikasjon skal fortsatt ha sterk konfidensialitet og streng tilgangskontroll, men den kan ikke behandles som klassisk ende-til-ende-kryptering bare mellom to private brukere når selve formålet er at en autorisert tredjepart skal lese innholdet.
+Slik kommunikasjon skal fortsatt ha sterk konfidensialitet og streng tilgangskontroll, og selve formålet er at en autorisert tredjepart skal lese innholdet.
 
 ### Ingen automatisk åpning av privat chat ved konflikt
 
@@ -301,7 +303,7 @@ Partene skal i stedet selv sende inn:
 
 På denne måten kan administrativ mekling gjennomføres uten at medlemskap i et miljø innebærer at administratorene senere kan åpne medlemmenes private samtaler.
 
-Den konkrete kryptografiske implementasjonen hører til senere sikkerhets- og arkitekturarbeid, men disse tilgangsgrensene er en del av produktvisjonen.
+Disse tilgangsgrensene er en del av produktvisjonen og håndheves av serveren.
 
 ## Blokkering under åpne saker
 
@@ -313,7 +315,7 @@ Hvis en bruker både rapporterer og blokkerer en motpart mens et reservert lån 
 
 ## Privat kommunikasjon som dokumentasjon
 
-En ende-til-ende-kryptert privat melding skal ikke automatisk gjøres tilgjengelig for administratorer eller plattformforvaltere fordi det opprettes en sak.
+En privat melding skal ikke automatisk gjøres tilgjengelig for administratorer eller plattformforvaltere fordi det opprettes en sak.
 
 En part kan derimot uttrykkelig velge å sende inn en kopi, et skjermbilde, et vedlegg eller annen representasjon av den private kommunikasjonen som dokumentasjon i saken. Fra det tidspunktet materialet er uttrykkelig sendt inn, er den innsendte kopien **saksdata** og kan leses av de autoriserte personene som behandler saken. Dette åpner ikke resten av den private chatten.
 

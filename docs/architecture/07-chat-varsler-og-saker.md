@@ -4,24 +4,25 @@
 
 ## Privat chat
 
-### Krypteringsmodell
-- meldingsklartekst krypteres/dekrypteres i klient
-- server lagrer ciphertext og nødvendig leveringsmetadata
-- private vedlegg krypteres i klient før opplasting
-- private nøkler skal ikke lagres ukryptert på server
-- administrator-/plattformrolle gir ingen dekrypteringsnøkkel
+### Lagring og tilgang
+Privat chat er en vanlig, serverbasert meldingstjeneste ([ADR-0012](decisions/ADR-0012-serverbasert-privat-chat.md)):
+- meldingene lagres som tekst i databasen, kryptert under overføring og ved lagring av plattformen
+- bare samtalens deltakere leser og skriver, håndhevet av domenepolicyer på serveren
+- administrator- og plattformforvalterroller gir ingen tilgang, og det finnes ikke noe grensesnitt for å lese andres meldinger
+- historikken er tilgjengelig på alle brukerens enheter etter vanlig innlogging
+- meldingstekst havner aldri i logger, hendelser, varsler eller analyse
 
-Protokoll, flere enheter, nøkkelbytte, enhetstap og recovery er avgjort i [ADR-0010](decisions/ADR-0010-e2ee-protokoll-enheter-og-recovery.md): MLS (RFC 9420) med én kontonøkkel per konto og egne nøkler per enhet.
+Den tidligere ende-til-ende-krypteringen ([ADR-0010](decisions/ADR-0010-e2ee-protokoll-enheter-og-recovery.md)) er erstattet.
 
 ### Metadata
-Serveren trenger minst samtale-ID, avsenderkonto/-enhet, mottakere, tidspunkt, melding-ID og leveringsstatus. Metadata skal minimeres og ikke brukes til sosial rangering/profilering.
+Serveren lagrer samtale-ID, deltakere, avsender, tidspunkt og hvor langt hver deltaker har lest. Metadata skal minimeres og ikke brukes til sosial rangering/profilering.
 
 ### Ingen lesebekreftelser
-Arkitekturen trenger ikke lagre eller distribuere «lest av mottaker»-hendelser for privat chat. Lokal visning av egne uleste meldinger er separat.
+Den andre deltakeren får aldri vite om en melding er lest. Serveren lagrer hvor langt hver deltaker selv har lest, bare for egne uleste og varsler.
 
 ## Lånelogistikk ved blokkering
 
-Logistikk-kanalen kan bruke samme E2EE-infrastruktur som privat chat, men har egen samtaletype og servervalidert livssyklus:
+Logistikk-kanalen bruker samme meldingstjeneste som privat chat, men har egen samtaletype og servervalidert livssyklus:
 - eksisterer bare for konkret kvalifisert lån
 - tillater bare deltakende parter
 - kan stenges av sikkerhetstiltak
@@ -44,9 +45,9 @@ Administrative samtaler/saker lagres serverlesbart med:
 
 Tilgangen kontrolleres per sak. Inhabilitet overstyrer generell administratorrolle.
 
-## E2EE-innhold som dokumentasjon
+## Privat melding som dokumentasjon
 
-Klienten tilbyr eksplisitt «Send inn som dokumentasjon». Brukeren velger melding/utdrag/vedlegg, som dekrypteres lokalt og lastes opp som ny saksdata. Det opprettes ingen servermekanisme som åpner resten av samtalen.
+Klienten tilbyr eksplisitt «Legg fram i sak». Brukeren velger konkrete meldinger, og serveren kopierer dem til saken etter å ha sjekket at brukeren er deltaker i samtalen og part i saken. Det finnes ingen mekanisme som åpner resten av samtalen for saksbehandleren.
 
 ## Varsler
 
