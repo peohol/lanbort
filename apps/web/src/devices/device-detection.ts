@@ -1,8 +1,8 @@
 import type {
-  ChatDeviceBrowser,
-  ChatDeviceDescription,
-  ChatDeviceKind,
-  ChatDeviceSystem,
+  DeviceBrowser,
+  DeviceDescription,
+  DeviceKind,
+  DeviceSystem,
 } from "@lanbort/contracts";
 
 /**
@@ -13,7 +13,8 @@ import type {
  */
 export interface Agent {
   readonly userAgent: string;
-  readonly maxTouchPoints: number;
+  /** Unknown where only the user agent is told, as to the server. */
+  readonly maxTouchPoints?: number;
   readonly hints?: {
     readonly brands: readonly { readonly brand: string }[];
     readonly platform: string;
@@ -21,7 +22,7 @@ export interface Agent {
   };
 }
 
-const hintedSystems: Record<string, ChatDeviceSystem> = {
+const hintedSystems: Record<string, DeviceSystem> = {
   Windows: "windows",
   macOS: "macos",
   Android: "android",
@@ -34,7 +35,7 @@ const hintedSystems: Record<string, ChatDeviceSystem> = {
  * Brands a Chromium browser names itself by. One that only says
  * «Chromium» could be any of many, so it says nothing.
  */
-const hintedBrowsers: Record<string, ChatDeviceBrowser> = {
+const hintedBrowsers: Record<string, DeviceBrowser> = {
   "Microsoft Edge": "edge",
   "Google Chrome": "chrome",
   Opera: "opera",
@@ -48,7 +49,7 @@ const hintedBrowsers: Record<string, ChatDeviceBrowser> = {
  * agent with another known browser's token is no browser we name, nor is an
  * app's built-in web view.
  */
-const agentBrowsers: readonly [RegExp, ChatDeviceBrowser | null][] = [
+const agentBrowsers: readonly [RegExp, DeviceBrowser | null][] = [
   [/; wv\)|FBAN|FBAV|Instagram|Line\/|YaBrowser|Vivaldi|UCBrowser/, null],
   [/Edg(?:e|A|iOS)?\//, "edge"],
   [/OPR\/|OPiOS\//, "opera"],
@@ -59,14 +60,19 @@ const agentBrowsers: readonly [RegExp, ChatDeviceBrowser | null][] = [
 ];
 
 function systemAndKind(agent: Agent): {
-  system: ChatDeviceSystem | null;
-  kind: ChatDeviceKind | null;
+  system: DeviceSystem | null;
+  kind: DeviceKind | null;
 } {
   const ua = agent.userAgent;
   if (/iPhone|iPod/.test(ua)) return { system: "ios", kind: "mobile" };
   if (/iPad/.test(ua)) return { system: "ipados", kind: "tablet" };
   // An iPad asks for desktop pages as a Mac; no Mac has a touch screen.
+  // Without the screen to ask, the two read alike: the system is what the
+  // device says, its kind unknown.
   if (/Macintosh/.test(ua)) {
+    if (agent.maxTouchPoints === undefined) {
+      return { system: "macos", kind: null };
+    }
     return agent.maxTouchPoints > 1
       ? { system: "ipados", kind: "tablet" }
       : { system: "macos", kind: "computer" };
@@ -92,7 +98,7 @@ function systemAndKind(agent: Agent): {
   return { system, kind: system ? "computer" : null };
 }
 
-function browser(agent: Agent): ChatDeviceBrowser | null {
+function browser(agent: Agent): DeviceBrowser | null {
   if (agent.hints) {
     for (const { brand } of agent.hints.brands) {
       const named = hintedBrowsers[brand];
@@ -111,7 +117,7 @@ function browser(agent: Agent): ChatDeviceBrowser | null {
  * browser tells. What it cannot tell for sure is null, never a guess: it is
  * only a suggestion the person can change.
  */
-export function describeAgent(agent: Agent): ChatDeviceDescription {
+export function describeAgent(agent: Agent): DeviceDescription {
   return { ...systemAndKind(agent), browser: browser(agent) };
 }
 
@@ -119,8 +125,15 @@ interface HintedNavigator {
   userAgentData?: Agent["hints"];
 }
 
+/**
+ * A signed-in device, from the user agent its browser last gave the
+ * server; null when it gave none.
+ */
+export const describeUserAgent = (userAgent: string | null) =>
+  userAgent ? describeAgent({ userAgent }) : null;
+
 /** This browser's device, described by itself. */
-export function describeThisDevice(): ChatDeviceDescription {
+export function describeThisDevice(): DeviceDescription {
   const { userAgent, maxTouchPoints, userAgentData } = navigator as Navigator &
     HintedNavigator;
   return describeAgent({

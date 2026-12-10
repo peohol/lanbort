@@ -29,11 +29,13 @@ export interface AccountResource {
   readonly status: AccountStatus;
 }
 
+/** What belongs to one account, whatever its state. */
+export interface AccountOwner {
+  readonly userId: string;
+}
+
 /** Another account looks exactly like one that does not exist. */
-const isOwnAccount: ResourceRule<AccountResource, void> = ({
-  actor,
-  resource,
-}) =>
+const isOwnAccount: ResourceRule<AccountOwner, void> = ({ actor, resource }) =>
   actor.kind === "user" && actor.userId === resource.userId
     ? allow
     : deny("not_found");
@@ -41,6 +43,22 @@ const isOwnAccount: ResourceRule<AccountResource, void> = ({
 /** Pending accounts may read their own status to continue registration. */
 export const readOwnAccount = definePolicy<AccountResource, void>({
   action: "account.read",
+  actor: [requireUser],
+  resource: [isOwnAccount],
+});
+
+/**
+ * The account's own signed-in devices (ADR-0012 §9), in whatever state the
+ * account is: signing a lost device out is never closed to its owner.
+ */
+export const readOwnSignedInDevices = definePolicy<AccountOwner, void>({
+  action: "account.signed_in_devices",
+  actor: [requireUser],
+  resource: [isOwnAccount],
+});
+
+export const signOutOwnDevice = definePolicy<AccountOwner, void>({
+  action: "account.sign_out_device",
   actor: [requireUser],
   resource: [isOwnAccount],
 });

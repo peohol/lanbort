@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { areaOf, areas, layerOf } from "./areas";
 import { chatDevicesHref, isChatPage } from "./chat";
 import { needsOwnDocument } from "./headers";
+import { signedInDevicesHref } from "./routes";
 import { hrefFor } from "./targets";
 
 const id = "00000000-0000-4000-8000-000000000001";
@@ -49,7 +50,7 @@ describe("where notifications and Home lead (UX-IA-002)", () => {
 });
 
 describe("the chat pages (ADR-0010 §13)", () => {
-  it("are Samtaler and Mine enheter in Konto, with what lies below them", () => {
+  it("are Samtaler and chat's devices in Konto, with what lies below them", () => {
     for (const path of [
       "/samtaler",
       "/samtaler/abc",
@@ -59,7 +60,14 @@ describe("the chat pages (ADR-0010 §13)", () => {
       expect(isChatPage(path)).toBe(true);
     }
     expect(layerOf(chatDevicesHref)).toBe("account");
-    for (const path of ["/konto", "/konto/venner", "/samtalerx", "/"]) {
+    // Mine enheter itself lists the devices signed in, an ordinary page.
+    for (const path of [
+      "/konto",
+      "/konto/venner",
+      signedInDevicesHref,
+      "/samtalerx",
+      "/",
+    ]) {
       expect(isChatPage(path)).toBe(false);
     }
   });

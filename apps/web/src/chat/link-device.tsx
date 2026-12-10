@@ -14,7 +14,7 @@ import { groupCode } from "@/presentation/codes";
 import { chatApi } from "./api";
 import styles from "./chat.module.css";
 import { useChat } from "./chat-provider";
-import { describeThisDevice } from "./device-detection";
+import { describeThisDevice } from "@/devices/device-detection";
 import { suggestedName } from "./device-names";
 import { completeDeviceLink, requestDeviceLink } from "./engine";
 import { chatErrorMessage } from "./messages";

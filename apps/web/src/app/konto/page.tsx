@@ -1,20 +1,19 @@
 import type { OwnProfilePicture } from "@lanbort/contracts";
 import {
   getSocialOverview,
+  listSignedInDevices,
   readOwnChatDevices,
   takesNewActivity,
 } from "@lanbort/domain";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChatIcon } from "@/chat/chat-icon";
-import { readersText } from "@/chat/device-names";
 import { Icon } from "@/components/icon";
 import { MenuList, MenuRow } from "@/components/menu-list";
 import { PageHeader } from "@/components/page-header";
 import { ProfilePicture } from "@/components/profile-picture";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Tag } from "@/components/tag";
-import { chatDevicesHref, chatSignOutHref } from "@/navigation/chat";
+import { chatSignOutHref } from "@/navigation/chat";
 import { pilotHref, pilotTasksHref } from "@/navigation/pilot";
 import {
   accountStateHref,
@@ -26,6 +25,7 @@ import {
   notificationChoicesHref,
   personHref,
   profilePictureHref,
+  signedInDevicesHref,
 } from "@/navigation/routes";
 import { accountStatusLabel } from "@/presentation/account";
 import { themeLabels } from "@/presentation/theme";
@@ -54,9 +54,8 @@ const pictureReach = ({ pictureId, visibility }: OwnProfilePicture) =>
     : "Legg til et profilbilde";
 
 /**
- * The account's devices with private chat, where it may use chat: Mine
- * enheter, and whether this sign-in is told what it loses before it signs
- * out (ADR-0010 §7).
+ * The account's devices with private chat, where it may use chat: whether
+ * this sign-in is told what it loses before it signs out (ADR-0010 §7).
  */
 const ownChatDevices = async () =>
   (await chatEnabled())
@@ -100,9 +99,10 @@ function SignOutRow({ chat, userId }: { chat: boolean; userId: string }) {
 export default async function AccountPage() {
   const account = await requirePageAccount();
   const active = takesNewActivity(account.status);
-  const [social, devices, theme, pilot] = await Promise.all([
+  const [social, devices, signedIn, theme, pilot] = await Promise.all([
     active ? pageQuery(getSocialOverview, {}) : null,
     ownChatDevices(),
+    pageQuery(listSignedInDevices, {}).then((own) => own?.devices ?? []),
     readTheme(),
     getPilotRole(),
   ]);
@@ -184,14 +184,16 @@ export default async function AccountPage() {
             label="Kontoen din"
             detail={accountStatusLabel(account.status)}
           />
-          {devices && (
-            <MenuRow
-              href={chatDevicesHref}
-              icon={<ChatIcon name="anyDevice" />}
-              label="Mine enheter"
-              detail={readersText(devices)}
-            />
-          )}
+          <MenuRow
+            href={signedInDevicesHref}
+            icon="anyDevice"
+            label="Mine enheter"
+            detail={count(
+              signedIn.length,
+              "innlogget enhet",
+              "innloggede enheter",
+            )}
+          />
           <MenuRow
             href={privacyHref}
             icon="lock"

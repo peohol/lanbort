@@ -41,6 +41,30 @@ const houses = {
   back: "M11.2 10.3L16.5 5l4.5 4.5V20h-8v-8z",
 };
 
+/** A phone, with its button as a dot. */
+const phone = {
+  line: "M9 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z",
+  fills: { ink: circle(12, 17.5, 1.25) },
+};
+
+/** Each kind of device (Mine enheter), and all of them together. */
+export const deviceShapes = {
+  mobile: phone,
+  tablet: {
+    line: "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z",
+    fills: { ink: circle(18, 12, 1.25) },
+  },
+  computer: "M6.5 5h11a2 2 0 0 1 2 2v8.5h-15V7a2 2 0 0 1 2-2zM2.5 18.5h19",
+  // A screen and a phone shaped like `mobile` at two thirds: a device of
+  // a kind no one has said, and all of one's devices.
+  anyDevice: {
+    line: "M12.5 15.5h-8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2H15a2 2 0 0 1 2 2v1.5M16 9h4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM5.5 19.5h6",
+    fills: { ink: circle(18, 18.7, 0.85) },
+  },
+} satisfies Record<string, IconShape>;
+
+export type DeviceIconName = keyof typeof deviceShapes;
+
 const shapes = {
   home: filled("soft", "M4 10.5L12 4l8 6.5V20h-5v-6H9v6H4z"),
   find: {
@@ -99,6 +123,7 @@ const shapes = {
   mail: "M4 6h16v12H4zM4 6l8 7 8-7",
   qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3",
   scan: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+  ...deviceShapes,
 } satisfies Record<string, IconShape>;
 
 export type IconName = keyof typeof shapes;

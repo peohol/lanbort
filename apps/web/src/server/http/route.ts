@@ -198,6 +198,7 @@ export function createRouteFactory(runtime: Runtime) {
       withCodeLimits(
         runtime.auth(cookieStore, {
           secureCookies: request.nextUrl.protocol === "https:",
+          userAgent: request.headers.get("user-agent"),
         }),
         domain,
         clientAddress(request),

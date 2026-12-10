@@ -152,6 +152,7 @@ export const accountStateHref = `${accountHref}/kontoen`;
 export const profilePictureHref = `${accountHref}/profilbilde`;
 export const privacyHref = `${accountHref}/personvern`;
 export const appearanceHref = `${accountHref}/utseende`;
+export const signedInDevicesHref = `${accountHref}/enheter`;
 
 /**
  * Pages that open inside the account when they are reached from it, so
