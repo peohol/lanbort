@@ -1,6 +1,6 @@
 # ADR-0010 — E2EE-protokoll for privat chat: MLS, kontonøkkel, enheter og recovery
 
-**Status:** Vedtatt (lukker OD-0005)
+**Status:** Erstattet av [ADR-0012](ADR-0012-serverbasert-privat-chat.md) (produkteier, 10. desember 2026). Beholdes som beslutningshistorikk; ingenting her gjelder lenger. Opprinnelig vedtatt 4. oktober 2026 (lukket OD-0005).
 **Forankring:** PS-COM-004–PS-COM-007, PS-COM-009, PS-COM-013, PS-NFR-007, PS-NFR-008, ADR-0002, ADR-0003, ADR-0007
 
 ## Beslutning i korte trekk
