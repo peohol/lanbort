@@ -20,7 +20,7 @@ Målet er å ta gode, tilstrekkelig kontrollerte endringer raskt i bruk, uten at
 5. Gjør en selvstendig andre gjennomgang av de viktigste kjørebanene og risikoene. Fortsett etter første alvorlige funn, og samle alle vesentlige funn i samme runde. Ved ny versjon: kontroller tidligere funn, den nye diffen og det som ellers kan være berørt.
 6. Kan noe vesentlig ikke kontrolleres, si hva som mangler. Godkjenn aldri på grunnlag av antakelser.
 
-**Grundighet etter risiko.** Tekst, styling og dokumentasjon kontrolleres for korrekthet og konsistens. Endringer i tilgang, innlogging og identitet, privat chat og kryptering, lånelogikk, migrasjoner og personopplysninger kontrolleres grundig, også sjeldne forløp.
+**Grundighet etter risiko.** Tekst, styling og dokumentasjon kontrolleres for korrekthet og konsistens. Endringer i tilgang, innlogging og identitet, privat chat, lånelogikk, migrasjoner og personopplysninger kontrolleres grundig, også sjeldne forløp.
 
 ## 3. Spør først om hensikten
 
@@ -34,7 +34,7 @@ Grønn CI er ikke det første spørsmålet:
 
 - **Tilgangsstyring.** All autorisasjon avgjøres på serveren gjennom domenets policyer (ADR-0002); nettleseren har ingen direkte tilgang til domenedata. Uvedkommende får nøytrale svar som ikke røper at noe finnes (skjulte miljøer, blokkering, anmeldelser). Hver policy har positive og negative tester, og nye ruter med ressurs- eller person-ID har probe i sikkerhetstestene.
 - **Identitet og innlogging.** Innlogging, kontotilstander (låst, suspendert, slettet), enheter, passkeys og plattformforvaltere: ingen vei rundt reautentisering, ingen gammel sesjon som gir tilgang etter sletting, og ingen endring av den vedtatte identitetsmodellen uten Peders ja.
-- **Privat chat og kryptering.** Endringer i `packages/e2ee`, nøkler, enheter og gjenoppretting følger ADR-0010 og kontrolleres særskilt. Serveren skal aldri få klartekst.
+- **Privat chat.** Bare samtalens deltakere får lese og skrive ([ADR-0012](architecture/decisions/ADR-0012-serverbasert-privat-chat.md)); ingen rolle gir tilgang, unntaksinnsyn skjer bare etter ADR-0012 punkt 8 med Peders ja og logging, og meldingstekst havner aldri i logger, hendelser, varsler, e-post eller analyse.
 - **Lånelogikk.** Tilstandsoverganger, samtidighet (ingen dobbeltbooking), tilgang som forsvinner før eller etter godkjenning, ansvar, frister, dobbelblinde anmeldelser og saker følger produktspesifikasjonen ([04-laneforlop.md](product-spec/04-laneforlop.md) og tilgrensende).
 - **Dataintegritet og migrasjoner.** Migrasjoner endres aldri etter at de er pushet; feil rettes med en ny. Kontroller rettigheter for appens databaserolle, vakter på tabeller som bare skal vokse, atomisitet, risiko for datatap og pgTAP-dekning. En destruktiv migrasjon krever Peders ja før sammenslåing.
 - **Personvern.** Bare nødvendige personopplysninger; ingen hemmeligheter, private meldinger eller unødvendige personopplysninger i logger, testdata, skjermbilder eller PR-kommentarer. Repoet er offentlig.
