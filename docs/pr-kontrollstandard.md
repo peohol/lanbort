@@ -57,7 +57,7 @@ For hver kontrollerte versjon skriver kontrolløren **én samlet kommentar** i P
 - **Retting nødvendig:** for hvert blokkerende funn sted, feil, konsekvens og ønsket resultat, og om funnet er påvist eller antatt.
 - **Avventer:** ingen blokkerende funn, men CI, avhengigheter eller nødvendige verifikasjoner gjenstår. Ikke en godkjenning.
 - **Godkjent:** kort hva som er vurdert, kjente begrensninger og hva som ikke er demonstrert. Slå deretter sammen etter §7.
-- **Avklaring nødvendig:** det konkrete spørsmålet, hvorfor det ligger utenfor mandatet, og en anbefaling. Gå via koordinatoren; Peder spørres bare om reelle produkt- og risikobeslutninger og godkjenninger etter [prosjektinstruks.md](prosjektinstruks.md) §4.
+- **Avklaring nødvendig:** det konkrete spørsmålet, hvorfor det ligger utenfor mandatet, og en anbefaling. Gå via koordinatoren; Peder spørres bare om reelle produkt- og risikobeslutninger og godkjenninger etter [prosjektinstruks.md](prosjektinstruks.md) §4 eller andre styrende dokumenter.
 
 Gi **i tillegg** arbeidstråden direkte beskjed om beslutningen og funnene. Skriv på norsk bokmål, kort og konkret. Gjenta ikke en kommentar for uendret tilstand.
 
@@ -66,7 +66,7 @@ Gi **i tillegg** arbeidstråden direkte beskjed om beslutningen og funnene. Skri
 - PR-en er fra en arbeidstråd i prosjektet (§1), ikke utkast, rettet mot `main`, uten uløste blokkerende funn, og avhengighetene er slått sammen i riktig rekkefølge.
 - Alle påkrevde kontroller i grenbeskyttelsen på `main` er grønne for gjeldende HEAD-SHA. Bekreft fra GitHub at grenbeskyttelsen fortsatt krever dem; er den svekket, slå ikke sammen og si fra til koordinatoren. Omgå aldri grenbeskyttelsen.
 - Vesentlige funn fra Codex er vurdert og enten rettet eller begrunnet avvist.
-- Peders ja foreligger der [prosjektinstruks.md](prosjektinstruks.md) §4 krever det.
+- Peders ja foreligger der [prosjektinstruks.md](prosjektinstruks.md) §4 eller et annet styrende dokument krever det.
 - Kontroller HEAD-SHA rett før sammenslåing, og slå sammen med squash bundet til den kontrollerte SHA-en (GitHubs merge-API med `sha`). Er koden endret siden kontrollen, kreves ny vurdering. Har `main` flyttet seg, vurder om det påvirker PR-en (særlig migrasjoner, delte API-er og felles komponenter). Bruk ikke automatisk sammenslåing.
 
 ## 8. Etter sammenslåingen

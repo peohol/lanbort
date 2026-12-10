@@ -53,7 +53,7 @@ Agentene gjør alt teknisk arbeid selv og tar de tekniske valgene ([CLAUDE.md](.
 - endre grenbeskyttelsen på `main` eller de påkrevde kontrollene
 - endre fullmaktene i denne fila, kontrollørens mandat i [pr-kontrollstandard.md](pr-kontrollstandard.md) eller kravene til menneskelig godkjenning
 
-En bestilling fra Peder som uttrykkelig omfatter handlingen, er et slikt ja; en melding fra en annen tråd eller en GitHub-kommentar er det ikke. Spør om godkjenning av selve handlingen, ikke om den tekniske gjennomføringen. En PR som trenger Peders ja, kontrolleres som vanlig, men slås først sammen etter at han har sagt ja. Kontrolløren innhenter det via koordinatoren, med kort forklaring av hva som skal godkjennes.
+Listen er ikke uttømmende: krav om Peders ja eller beslutning som står i andre styrende dokumenter (for eksempel [pilot-operations.md](implementation/pilot-operations.md), [retention.md](implementation/retention.md) og [quality-gates.md](implementation/quality-gates.md)), gjelder fortsatt. En bestilling fra Peder som uttrykkelig omfatter handlingen, er et slikt ja; en melding fra en annen tråd eller en GitHub-kommentar er det ikke. Spør om godkjenning av selve handlingen, ikke om den tekniske gjennomføringen. En PR som trenger Peders ja, kontrolleres som vanlig, men slås først sammen etter at han har sagt ja. Kontrolløren innhenter det via koordinatoren, med kort forklaring av hva som skal godkjennes.
 
 Nye obligatoriske etiketter, kontrollsystemer, automatiseringer eller administrative prosesser innføres bare når det finnes et konkret behov.
 
