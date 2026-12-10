@@ -124,7 +124,7 @@
 
 **Tiltak:** bare deltakerne leser og skriver, avgjort av domenepolicyer på serveren; alle andre får samme svar som for en samtale som ikke finnes. Det finnes ikke noe grensesnitt for å lese andres meldinger, heller ikke for administratorer og forvaltere. Kryptering under overføring (TLS) og ved lagring, også i backuper, gjøres av plattformene. Unntaksvis innsyn fra driften krever produkteiers ja i den konkrete saken, er formålsbegrenset og føres i driftsloggen ([pilotdrift](../implementation/pilot-operations.md#innsyn-i-private-meldinger)).
 
-**I piloten:** nettleseren har ingen direkte tilgang til chattabellene; lesing, sending, sidevis historikk og «Legg fram i sak» sjekker deltakelse for hver forespørsel. Bare produkteier har tilgang til produksjonsdatabasen, Supabase og backup-repoet. Tilgangen er testet på databasenivå (pgTAP), i domenets integrasjonstester med negative tilfeller og i WP-70-probene for hver rute med samtale-ID.
+**I piloten:** nettleseren har ingen direkte tilgang til chattabellene; lesing, sending, sidevis historikk og «Legg fram i sak» sjekker deltakelse for hver forespørsel. Bare produkteier og Claude-øktene som jobber for ham har tilgang til produksjonsdatabasen, Supabase og backup-repoet (Claude gjennom Supabase-koblingen og arbeidsflyten «Supabase production»); innsynsrutinen gjelder også Claude, så spørringer mot meldingene henter aldri meldingsteksten uten produkteiers ja. Tilgangen er testet på databasenivå (pgTAP), i domenets integrasjonstester med negative tilfeller og i WP-70-probene for hver rute med samtale-ID.
 
 **Gjenstår:** ingen.
 
@@ -174,7 +174,7 @@ Før bred lansering:
 
 Det som står under «Gjenstår» over, vurderes som akseptabelt i den lukkede piloten fordi bare inviterte kan logge inn, plattformforvaltning er av, og alvorlige hendelser har en betjent kanal. Før bred lansering må i tillegg dette være på plass:
 
-- øvre levetid for innlogginger og «logg ut overalt»
+- øvre levetid for innlogginger
 - varsler om sårbare avhengigheter og kodeanalyse i CI
 - automatiseringssignaler ved åpen registrering
 - en øvelse i å gjenopprette Supabases egen backup

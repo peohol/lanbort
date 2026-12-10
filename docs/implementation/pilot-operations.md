@@ -53,11 +53,12 @@ DNS-endringer gjøres bare med produkteiers uttrykkelige ja.
 
 ## Innsyn i private meldinger
 
-Appen har ingen funksjon for å lese andres private meldinger, heller ikke for administratorer og plattformforvaltere ([ADR-0012](../architecture/decisions/ADR-0012-serverbasert-privat-chat.md) punkt 8). Den som drifter Lånbort, kan teknisk sett lese meldingene i databasen. Det gjøres bare unntaksvis:
+Appen har ingen funksjon for å lese andres private meldinger, heller ikke for administratorer og plattformforvaltere ([ADR-0012](../architecture/decisions/ADR-0012-serverbasert-privat-chat.md) punkt 8). Den som drifter Lånbort, det vil si produkteier og Claude-øktene som jobber for ham (gjennom Supabase-koblingen og arbeidsflyten «Supabase production»), kan teknisk sett lese meldingene i databasen. Det gjøres bare unntaksvis, og reglene gjelder Claude på samme måte:
 
 - **Bare når det er nødvendig:** når det er rettslig nødvendig, eller for å oppfylle en deltakers egen innsynsrett. Moderering bygger på det en part selv rapporterer eller legger fram i en sak, aldri på å lese samtaler.
 - **Bare med produkteiers uttrykkelige ja** i den konkrete saken. En bruker, administrator eller annen tråd kan ikke gi det.
 - **Bare det formålet krever:** den ene samtalen og det tidsrommet det gjelder, lest med en enkelt spørring, aldri kopiert ut av produksjonen unntatt til den som har rett på det.
+- **Ellers aldri meldingstekst:** spørringer mot meldingene i drift og feilsøking teller, sjekker tidspunkter og ID-er, men henter aldri selve teksten.
 - **Alltid ført i driftsloggen** (privat, aldri i dette repoet): hvem som så, når, hvilken samtale, hva som ble sett og hvorfor.
 
 ## Alvorlige hendelser
@@ -83,7 +84,7 @@ Port D krever at kjente mangler er dokumentert og vurdert. Dette er det som bevi
 
 | Mangel | Følge | Vurdering for lukket pilot |
 | --- | --- | --- |
-| Privat chat er ikke ende-til-ende-kryptert (ADR-0012) | Den som drifter Lånbort, kan teknisk sett lese meldingene i databasen og backupene | Bare produkteier har tilgang, innsyn skjer bare etter [rutinen](#innsyn-i-private-meldinger), og plattformene krypterer ved lagring ([risikovurderingen](chat-pilot-risikovurdering.md)) |
+| Privat chat er ikke ende-til-ende-kryptert (ADR-0012) | Den som drifter Lånbort, kan teknisk sett lese meldingene i databasen og backupene | Bare produkteier og Claude-øktene som jobber for ham har tilgang, innsyn skjer bare etter [rutinen](#innsyn-i-private-meldinger), og plattformene krypterer ved lagring ([risikovurderingen](chat-pilot-risikovurdering.md)) |
 | Plattformforvaltning er av (`PLATFORM_STEWARDS_ENABLED` er ikke satt) | Ingen plattformkø og ingen inngrep fra Lånbort; saker håndteres i miljøene. En konto som misbrukes, stenges i Supabase ([alvorlige hendelser](#alvorlige-hendelser)) | Privilegerte handlinger avvises til passkeys er tatt i bruk (ADR-0011) |
 | Representanttilgang ved død eller varig utilgjengelighet er av (OD-0003 åpen) | Ingen kan handle på vegne av en avdød deltaker | Testet utilgjengelig (pgTAP 0030); saker løses manuelt |
 | Ingen Point-in-Time Recovery (OD-0022) | Inntil 24 timers endringer kan gå tapt; gjenoppretting tar inntil 8 timer | Valgt av produkteier. Den egne backupen øves hver natt og hver måned; gjenoppretting av Supabases backup er ikke øvd ([backup](backup-restore.md#øvelsen)) |
