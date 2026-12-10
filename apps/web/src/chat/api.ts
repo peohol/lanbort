@@ -31,16 +31,18 @@ const get = async <T>(path: string) => unwrap(await getJson<T>(path));
 /**
  * A chat change that got no answer is sent once more with the same
  * idempotency key, so it takes effect only once; a caller that tries again
- * later passes the same key.
+ * later passes the same key. A change that is the same however often it is
+ * made, such as how far one has read, has no key (`null`).
  */
 async function post<T>(
   path: string,
   body: unknown,
-  idempotencyKey: string = crypto.randomUUID(),
+  idempotencyKey: string | null = crypto.randomUUID(),
 ): Promise<T> {
-  let result = await postJson<T>(path, body, { idempotencyKey });
+  const options = idempotencyKey === null ? {} : { idempotencyKey };
+  let result = await postJson<T>(path, body, options);
   if (!result.ok && result.code === "network") {
-    result = await postJson<T>(path, body, { idempotencyKey });
+    result = await postJson<T>(path, body, options);
   }
   return unwrap(result);
 }
@@ -83,7 +85,7 @@ export const chatApi = {
    * of new messages with it (PS-COM-018).
    */
   markRead: (id: string, upTo: string | null) =>
-    post(`${conversation(id)}/read`, { upTo }),
+    post(`${conversation(id)}/read`, { upTo }, null),
   hide: (id: string) => post(`${conversation(id)}/hide`, {}),
   mute: (id: string, muted: boolean) =>
     post(`${conversation(id)}/mute`, { muted }),

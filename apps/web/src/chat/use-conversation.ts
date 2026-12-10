@@ -1,7 +1,7 @@
 "use client";
 
 import type { ChatConversation, ChatMessage } from "@lanbort/contracts";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { announceDataChanged } from "@/components/data-changed";
 import { ChatApiError, chatApi } from "./api";
 import { useLiveRefresh } from "./live";
@@ -156,10 +156,12 @@ export function useConversation(id: string) {
   );
 
   // A sent message leaves the outgoing ones once the history has it.
-  const shown = new Set(messages?.map((message) => message.messageId));
-  const waiting = outgoing.filter(
-    (message) => !message.messageId || !shown.has(message.messageId),
-  );
+  const waiting = useMemo(() => {
+    const shown = new Set(messages?.map((message) => message.messageId));
+    return outgoing.filter(
+      (message) => !message.messageId || !shown.has(message.messageId),
+    );
+  }, [messages, outgoing]);
 
   const marked = useRef<string | undefined>(undefined);
   /**
