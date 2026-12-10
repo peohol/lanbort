@@ -1,6 +1,6 @@
 # ADR-0003 — Privat E2EE-chat holdes adskilt fra strukturerte lånehendelser og saker
 
-**Status:** Vedtatt
+**Status:** Delvis erstattet av [ADR-0012](ADR-0012-serverbasert-privat-chat.md) (10. desember 2026): privat chat er ikke lenger ende-til-ende-kryptert. Skillet mellom privat chat, strukturerte lånehendelser og saker står.
 **Forankring:** PS-COM-005, PS-COM-008, PS-COM-013, PS-NFR-007
 
 ## Beslutning

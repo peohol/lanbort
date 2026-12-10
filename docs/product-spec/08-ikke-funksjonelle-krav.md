@@ -32,10 +32,10 @@ Nettverksretry eller dobbelttrykk skal ikke opprette flere lån, dobbelt bekreft
 
 Utfylt tekst/skjema skal så langt mulig bevares lokalt. Handlinger som etablerer eller endrer forpliktelser skal ikke vises som fullført før systemet faktisk har bekreftet dem.
 
-### PS-NFR-007 — Privat chat skal støtte reell ende-til-ende-kryptering
-**Forankring:** PS-COM-005
+### PS-NFR-007 — Privat chat beskyttes med serverside tilgangskontroll og kryptering ved lagring
+**Forankring:** PS-COM-005; ADR-0012
 
-Arkitekturen skal utformes slik at server/driftspersonell ikke har ordinær tilgang til klartekst i privat part-til-part-chat. Administrative samtaler og strukturerte lånehendelser skal samtidig kunne behandles etter sine egne tilgangsregler.
+Bare samtalens deltakere har ordinær tilgang til meldingsinnholdet, håndhevet på serveren. Meldingene krypteres under overføring og ved lagring, også i backuper, med plattformenes etablerte mekanismer. Det finnes ikke noe grensesnitt for administrativ lesing; unntaksvis innsyn er formålsbegrenset, godkjent og loggført. Meldingstekst havner aldri i logger, feilrapporter eller analyse. Administrative samtaler og strukturerte lånehendelser behandles etter sine egne tilgangsregler. (Produkteier, 10. desember 2026; erstatter kravet om ende-til-ende-kryptering.)
 
 ### PS-NFR-008 — Data skal minimeres og formålsbindes
 **Forankring:** VP-08
