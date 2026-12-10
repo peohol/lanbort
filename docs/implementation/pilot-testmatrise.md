@@ -2347,15 +2347,16 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 
 **Slik gjør du det**
 
-1. Konto A (PC): Gå til «Konto» › «Mine enheter». Se at alle enhetene du er logget inn på, står i listen.
-2. Konto A: Se at enheten du sitter på, står øverst og er merket «Denne enheten».
-3. Konto A: Se at hver enhet har et navn som passer, for eksempel «iPhone · Safari» eller «Windows-PC · Edge», og et ikon for mobil, nettbrett eller PC.
-4. Konto A (mobil): Åpne «Konto» › «Mine enheter». Se at de samme enhetene står der, nå med mobilen merket «Denne enheten».
-5. Hvis du logget inn i en ekstra nettleser på PC-en: se at den står som en egen enhet, og at du kan se hvilken nettleser som er hvilken.
+1. Konto A (PC): Gå til «Konto». Se at raden «Mine enheter» sier hvor mange enheter du er logget inn på, for eksempel «2 innloggede enheter».
+2. Konto A (PC): Åpne «Mine enheter». Se at alle enhetene du er logget inn på, står i listen.
+3. Konto A: Se at enheten du sitter på, står øverst, er merket «Denne enheten» og sier når den ble logget inn. De andre sier når de sist var i bruk.
+4. Konto A: Se at hver enhet har et navn som passer, for eksempel «iPhone · Safari» eller «Windows-PC · Edge», og et ikon for mobil, nettbrett eller PC. En iPad kan stå som «macOS · Safari», fordi nettleseren der sier at den er en Mac.
+5. Konto A (mobil): Åpne «Konto» › «Mine enheter». Se at de samme enhetene står der, nå med mobilen merket «Denne enheten».
+6. Hvis du logget inn i en ekstra nettleser på PC-en: se at den står som en egen enhet, og at du kan se hvilken nettleser som er hvilken.
 
 **Testen er bestått når**
 
-- Alle innloggede enheter stod i listen, med navn og ikon som passet.
+- Alle innloggede enheter stod i listen, med navn og ikon som passet, og antallet på «Konto» stemte.
 - Enheten du brukte, var merket «Denne enheten», både på PC og mobil.
 - Siden sa ingenting om privat chat, kobling av enheter eller nøkler.
 
@@ -2374,10 +2375,10 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 **Slik gjør du det**
 
 1. Konto A (PC): Åpne samtalen med B og la den stå åpen.
-2. Konto A (mobil): Gå til «Konto» › «Mine enheter». Trykk «Logg ut» ved PC-en, les hva vinduet sier, og bekreft.
+2. Konto A (mobil): Gå til «Konto» › «Mine enheter». Trykk «Logg ut» ved PC-en, les hva vinduet sier om hva som forsvinner og hva som består, og trykk «Logg ut enheten».
 3. Konto A (mobil): Se at PC-en ikke lenger står i listen.
 4. Konto B: Send «Testmelding K11» til A.
-5. Konto A (PC): Vent ett minutt og last siden på nytt. Se at PC-en viser innloggingssiden, og at «Testmelding K11» ikke vises.
+5. Konto A (PC): Last siden på nytt. Se at PC-en viser innloggingssiden, og at «Testmelding K11» ikke vises.
 6. Konto A (PC): Åpne adressen til samtalen igjen fra nettleserens historikk. Se at du kommer til innloggingen, uten at noen meldinger vises.
 7. Konto A (mobil): Se at «Testmelding K11» kom fram der, og at mobilen fortsatt er logget inn.
 8. Konto A (PC): Logg inn igjen med kode fra e-posten og åpne «Samtaler». Se at samtalen med B og «Testmelding K11» vises igjen.

@@ -236,7 +236,7 @@ Ordinær bruker omfatter låntaker, utlåner, eier og medeier av ting, ansvarlig
 #### Mine enheter
 
 - **Oppgave:** se hvilke enheter kontoen er logget inn på, og logge ut en enhet som er mistet eller ukjent.
-- **Tilstander:** de innloggede enhetene med navn og ikon for typen, operativsystem og nettleser når de er kjent, og når de sist ble brukt, med denne først og merket «Denne enheten»; logg ut en annen enhet, med konsekvensen at den må logge inn på nytt for å bruke Lånbort; logget ut. Navn og type foreslås ut fra det nettleseren selv sier og er bare visning (PS-COM-024).
+- **Tilstander:** raden på Konto med antall innloggede enheter; de innloggede enhetene med navn og ikon for typen, operativsystem og nettleser når de er kjent (ellers «Ukjent enhet»), og når de ble logget inn og sist ble brukt, med denne først og merket «Denne enheten»; logg ut en annen enhet, med en bekreftelse som sier hva som forsvinner (innloggingen på enheten, som må logge inn på nytt med kode fra e-posten) og hva som består (alt i kontoen og innloggingen på denne enheten); enheten er logget ut med en gang. Navn og type kommer fra det nettleseren selv sier og er bare visning; brukeren kan ikke endre dem (PS-COM-024). Ny innlogging gir ikke noe eget sikkerhetsvarsel.
 - **Ser / handler:** brukeren selv. Nås fra Konto.
 - **Regler:** UX-INT-007, PS-COM-024; ADR-0012 punkt 9.
 - **Forløp:** begge.
