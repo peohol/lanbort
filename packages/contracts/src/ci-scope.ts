@@ -94,7 +94,7 @@ const rules: readonly ScopeRule[] = [
   { scope: "docs", why: "dokumentasjon", pattern: /^docs\// },
   {
     scope: "visual",
-    why: "stiler for én side",
+    why: "stiler for én side eller ett område",
     pattern: /^apps\/web\/src\/app\/.+\.module\.css$/,
   },
 ];
@@ -136,6 +136,13 @@ export function classifyChange(paths: readonly string[]): Classification {
 
   return { scope, files };
 }
+
+/**
+ * The paths in the output of `git diff --name-only -z`: separated by NUL
+ * and never quoted, so names such as «Lånbort - …» come through as they are.
+ */
+export const gitPaths = (output: string) =>
+  output.split("\0").filter((path) => path !== "");
 
 /** Whether a scope needs a job. */
 export const ciNeeds = (scope: CiScope, job: CiJob) =>

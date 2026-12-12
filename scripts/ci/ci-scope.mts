@@ -24,6 +24,7 @@ import {
   ciVerdict,
   ciVisualSpecs,
   classifyChange,
+  gitPaths,
   newestFullyTested,
 } from "../../packages/contracts/src/ci-scope.ts";
 
@@ -90,7 +91,7 @@ async function fullyTestedBase(head: string) {
 }
 
 const changed = (...range: string[]) =>
-  git("diff", "--name-only", "--no-renames", ...range).split("\n");
+  gitPaths(git("diff", "--name-only", "--no-renames", "-z", ...range));
 
 /** What is compared, and the paths that changed, for this event. */
 async function change(): Promise<{

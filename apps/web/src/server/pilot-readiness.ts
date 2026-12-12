@@ -338,18 +338,14 @@ async function protectedFlowCheck(
     }),
   );
 
-  const standing = [ciVerdictJob].map((name) => {
-    const inRulesets = rulesets.filter((each) => each.checks.has(name));
-
-    return {
-      name,
-      bound:
-        (protectionBinds && protectionChecks.has(name)) ||
-        inRulesets.some((each) => each.bypass?.length === 0),
-      unknown: inRulesets.some((each) => each.bypass === undefined),
-      required: protectionChecks.has(name) || inRulesets.length > 0,
-    };
-  });
+  // Only the verdict may be required: GitHub counts a skipped job as passed.
+  const name = ciVerdictJob;
+  const inRulesets = rulesets.filter((each) => each.checks.has(name));
+  const bound =
+    (protectionBinds && protectionChecks.has(name)) ||
+    inRulesets.some((each) => each.bypass?.length === 0);
+  const unknown = inRulesets.some((each) => each.bypass === undefined);
+  const isRequired = protectionChecks.has(name) || inRulesets.length > 0;
 
   const details = [
     `Grenbeskyttelse på ${branch.name}: ${
@@ -367,10 +363,7 @@ async function protectedFlowCheck(
               : `${each.bypass.length} kan gå utenom det`
         }.`,
     ),
-    ...standing.map(
-      ({ name, bound, required: isRequired }) =>
-        `${name}: ${bound ? "påkrevd for alle" : isRequired ? "påkrevd, men noen kan gå utenom" : "ikke påkrevd"}.`,
-    ),
+    `${name}: ${bound ? "påkrevd for alle" : isRequired ? "påkrevd, men noen kan gå utenom" : "ikke påkrevd"}.`,
   ];
   const links = [
     {
@@ -378,9 +371,7 @@ async function protectedFlowCheck(
       href: gitHubPage(repository, "/settings/branches"),
     },
   ];
-  const loose = standing.filter((each) => !each.bound);
-
-  if (loose.length === 0) {
+  if (bound) {
     return check(
       "protected-flow",
       "passed",
@@ -392,7 +383,7 @@ async function protectedFlowCheck(
 
   // What is required, but only through a ruleset whose bypass list could
   // not be seen, is neither shown to hold nor to fail.
-  return loose.every((each) => each.required && each.unknown)
+  return isRequired && unknown
     ? check(
         "protected-flow",
         "unchecked",
@@ -403,7 +394,7 @@ async function protectedFlowCheck(
     : check(
         "protected-flow",
         "failed",
-        `${branch.name} slipper gjennom endringer uten grønne tester: ${loose.map(({ name }) => name).join(", ")} er ikke påkrevd for alle.`,
+        `${branch.name} slipper gjennom endringer uten grønne tester: ${name} er ikke påkrevd for alle.`,
         details,
         links,
       );

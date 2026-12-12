@@ -8,6 +8,7 @@ import {
   ciVerdict,
   classifyChange,
   classifyPath,
+  gitPaths,
   newestFullyTested,
 } from "./ci-scope";
 
@@ -80,6 +81,13 @@ describe("the scope of a change", () => {
       "full",
     );
     expect(scopeOf("packages/domain/src/old.ts")).toBe("full");
+  });
+
+  it("reads git's paths as they are, also with letters outside ASCII", () => {
+    expect(
+      gitPaths("design/Lånbort - Plattformforvaltning v1.html\0docs/ø.md\0"),
+    ).toEqual(["design/Lånbort - Plattformforvaltning v1.html", "docs/ø.md"]);
+    expect(gitPaths("")).toEqual([]);
   });
 
   it("is the narrowest for a change without files", () => {

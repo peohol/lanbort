@@ -1,4 +1,15 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   type PilotCheckResult,
   ciJobs,
@@ -490,6 +501,72 @@ describe("the CI workflow the pilot relies on", () => {
     expect(verdict).toContain(`needs: [${[ciScopeJob, ...ciJobs].join(", ")}]`);
     expect(verdict).toContain("if: always()");
     expect(verdict).toContain("ci-scope.mts verdict");
+  });
+
+  it("classifies a pull request from git itself, whatever the file names", () => {
+    const repo = mkdtempSync(join(tmpdir(), "ci-scope-"));
+    const git = (...args: string[]) =>
+      execFileSync(
+        "git",
+        ["-c", "user.name=CI", "-c", "user.email=ci@example.no", ...args],
+        { cwd: repo, encoding: "utf8" },
+      ).trim();
+    const commit = (path: string) => {
+      mkdirSync(dirname(join(repo, path)), { recursive: true });
+      writeFileSync(join(repo, path), path);
+      git("add", "-A");
+      git("commit", "-q", "-m", path);
+      return git("rev-parse", "HEAD");
+    };
+    const classify = (base: string, head: string) => {
+      const event = join(repo, "event.json");
+      const output = join(repo, "output.txt");
+      writeFileSync(
+        event,
+        JSON.stringify({
+          pull_request: { base: { sha: base }, head: { sha: head } },
+        }),
+      );
+      writeFileSync(output, "");
+      execFileSync(
+        process.execPath,
+        [
+          fileURLToPath(
+            new URL("../../../../scripts/ci/ci-scope.mts", import.meta.url),
+          ),
+          "classify",
+        ],
+        {
+          cwd: repo,
+          env: {
+            ...process.env,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_EVENT_PATH: event,
+            GITHUB_OUTPUT: output,
+            GITHUB_STEP_SUMMARY: join(repo, "summary.md"),
+          },
+        },
+      );
+      return readFileSync(output, "utf8");
+    };
+
+    try {
+      git("init", "-q");
+      const base = commit("README.md");
+      const prototype = commit("design/Lånbort - Plattformforvaltning v1.html");
+      const page = commit("apps/web/src/app/finn/finn.module.css");
+      const code = commit("apps/web/src/app/finn/page.tsx");
+
+      expect(classify(base, prototype)).toContain("scope=docs\n");
+      // Every commit of the pull request counts, not only the last.
+      expect(classify(base, page)).toContain("scope=visual\n");
+      expect(classify(base, page)).toContain(
+        `e2e-specs=${ciVisualSpecs.join(" ")}\n`,
+      );
+      expect(classify(base, code)).toContain("scope=full\n");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 
   it("selects visual browser tests that exist", () => {

@@ -87,7 +87,7 @@ CI er risikobasert: jobben `classify` avgjør automatisk, ut fra alle filene en 
 | Omfang | Filer | Testjobber |
 | --- | --- | --- |
 | Dokumentasjon | Markdown hvor som helst, `docs/` og designprototyper i `design/` | `quality` som bare enhetstester og formatering (blant enhetstestene er de som holder dokumenter mot koden, som pilotens testmatrise), og `security` |
-| Visuelt | Stilene til én side (`apps/web/src/app/**/*.module.css`) | `quality` i sin helhet med produksjonsbygg, `e2e` med et visuelt utvalg (`ciVisualSpecs`: tilgjengelighet på alle sider på mobil og PC, temaene og røyktesten) og `security` |
+| Visuelt | Stilene til én side eller ett område i appen (`apps/web/src/app/**/*.module.css`), ikke felles komponenter eller globale stiler | `quality` i sin helhet med produksjonsbygg, `e2e` med et visuelt utvalg (`ciVisualSpecs`: tilgjengelighet på alle sider på mobil og PC, temaene og røyktesten) og `security` |
 | Full | Alt annet: kode, felleskomponenter, globale stiler, avhengigheter, CI, databasen, tilgang, innlogging, privat chat og lånelogikk | Alle |
 
 - **Hva som sammenlignes.** En PR vurderes på alle endringene sine siden den gikk ut fra `main`, uansett hvor mange commits den har. På `main` sammenlignes med den nyeste versjonen som besto full kontroll, så en smal kjøring aldri bygger på en som feilet eller var smalere. Finnes ingen slik versjon, kjøres alt.
