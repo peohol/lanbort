@@ -82,6 +82,20 @@ CI starter en isolert lokal Supabase-database, bygger den fra alle migrasjoner, 
 
 ## CI-kontroller
 
+CI er risikobasert: jobben `classify` avgjør automatisk, ut fra alle filene en endring legger til, endrer, sletter eller flytter, hvilke testjobber den trenger. Reglene står i `packages/contracts/src/ci-scope.ts` og er testet der; arbeidsflyten er `.github/workflows/ci.yml`. Den bredeste filen avgjør, og alt reglene ikke uttrykkelig gjør smalere, får full kontroll.
+
+| Omfang | Filer | Testjobber |
+| --- | --- | --- |
+| Dokumentasjon | Markdown hvor som helst, `docs/` og designprototyper i `design/` | `quality` som bare enhetstester og formatering (blant enhetstestene er de som holder dokumenter mot koden, som pilotens testmatrise), og `security` |
+| Visuelt | Stilene til én side eller ett område i appen (`apps/web/src/app/**/*.module.css`), ikke felles komponenter eller globale stiler | `quality` i sin helhet med produksjonsbygg, `e2e` med et visuelt utvalg (`ciVisualSpecs`: tilgjengelighet på alle sider på mobil og PC, temaene og røyktesten) og `security` |
+| Full | Alt annet: kode, felleskomponenter, globale stiler, avhengigheter, CI, databasen, tilgang, innlogging, privat chat og lånelogikk | Alle |
+
+- **Hva som sammenlignes.** En PR vurderes på alle endringene sine siden den gikk ut fra `main`, uansett hvor mange commits den har. På `main` sammenlignes med den nyeste versjonen som besto full kontroll, så en smal kjøring aldri bygger på en som feilet eller var smalere. Finnes ingen slik versjon, kjøres alt.
+- **Samlekontrollen `required`** kjører alltid til slutt og består bare når omfanget er avgjort og hver påkrevd jobb har kjørt ferdig og bestått. En jobb som kjørte og feilet, stopper den også når den ikke var påkrevd. Den er den eneste kontrollen grenbeskyttelsen på `main` krever, fordi GitHub regner en hoppet-over jobb som bestått. Oppsummeringen av kjøringen viser omfanget, de endrede filene og for hver jobb om den er bestått, ikke relevant, feilet eller mangler.
+- **Utdaterte kjøringer avbrytes** når en nyere versjon av samme PR overtar. Kjøringer på `main` avbrytes ikke.
+- **Full regresjon** kjører ukentlig på `main` (mandag natt) når noe annet enn dokumentasjon er endret siden siste fullstendige kontroll (ellers bare dokumentkontrollene og sikkerhetsskanningen), og kan startes manuelt før en viktig milepæl: `gh api -X POST repos/peohol/lanbort/actions/workflows/ci.yml/dispatches -f ref=main`. En manuell kjøring på en PR-gren gir full kontroll for den versjonen.
+- **Under utvikling** kjører arbeidstrådene målrettede tester for koden og flytene de endrer (`pnpm --filter <pakke> exec vitest run <fil>`, `pnpm --filter @lanbort/web test:e2e <fil>`), og gjenbruker den kjørende lokale databasen og et bygg som fortsatt stemmer med koden. `pnpm db:reset` trengs etter nye migrasjoner eller når databasen har vokst så mye at tester går tregt. Hele pakken overlates til CI.
+
 | Jobb | Hva den beviser |
 | --- | --- |
 | `quality` | Lint, typecheck, enhetstester, Prettier og produksjonsbygg (`pnpm check`) |

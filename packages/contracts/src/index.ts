@@ -24,5 +24,6 @@ export * from "./search";
 export * from "./devices";
 export * from "./chat";
 export * from "./interventions";
+export * from "./ci-scope";
 export * from "./pilot-catalogue";
 export * from "./pilot";

@@ -1,16 +1,63 @@
 name: CI
 
+# Risk-based: `classify` decides from all of a change's files which jobs it
+# needs, the others are skipped, and `required`, the one check main
+# requires, passes only when each needed job passed (local-development.md
+# «CI-kontroller», rules in packages/contracts/src/ci-scope.ts).
 on:
   pull_request:
   push:
     branches:
       - main
+  # Weekly full regression on main, unless only documentation changed
+  # since the last full pass.
+  schedule:
+    - cron: "41 2 * * 1"
+  # Everything, for example before a milestone.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer version of a pull request takes over from the run of the older.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # Finds main's last fully tested run.
+      actions: read
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+      jobs: ${{ steps.scope.outputs.jobs }}
+      e2e-specs: ${{ steps.scope.outputs.e2e-specs }}
+
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Decide which checks the change needs
+        id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/ci-scope.mts classify
+
   quality:
+    needs: classify
+    if: contains(fromJSON(needs.classify.outputs.jobs), 'quality')
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -31,9 +78,18 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run quality checks
+        if: needs.classify.outputs.scope != 'docs'
         run: pnpm check
 
+      # Documentation: the unit tests, among them those that hold documents
+      # to the code (such as the pilot's test matrix), and formatting.
+      - name: Run documentation checks
+        if: needs.classify.outputs.scope == 'docs'
+        run: pnpm test && pnpm format:check
+
   database:
+    needs: classify
+    if: contains(fromJSON(needs.classify.outputs.jobs), 'database')
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -78,6 +134,8 @@ jobs:
         run: pnpm db:stop
 
   e2e:
+    needs: classify
+    if: contains(fromJSON(needs.classify.outputs.jobs), 'e2e')
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -113,15 +171,19 @@ jobs:
 
       - name: Run browser tests
         # Stewards' passkeys need a domain, so their test runs on localhost.
+        # A visual change runs a selection, given as file filters.
         env:
           APP_URL: http://localhost:3100
-        run: pnpm --filter @lanbort/web test:e2e
+          SPECS: ${{ needs.classify.outputs.e2e-specs }}
+        run: pnpm --filter @lanbort/web test:e2e $SPECS
 
       - name: Stop local database
         if: always()
         run: pnpm db:stop
 
   security:
+    needs: classify
+    if: contains(fromJSON(needs.classify.outputs.jobs), 'security')
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -151,3 +213,30 @@ jobs:
 
       - name: Scan repository for committed secrets
         run: scripts/security/secret-scan.sh repo
+
+  # Runs whatever happened before, also when a job failed or was cancelled,
+  # so it is never skipped: only it may be required on main.
+  required:
+    needs: [classify, quality, database, e2e, security]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out the rules
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          sparse-checkout: |
+            scripts/ci
+            packages/contracts/src
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Pass only when every needed check passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/ci/ci-scope.mts verdict

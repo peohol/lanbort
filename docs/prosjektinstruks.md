@@ -28,7 +28,7 @@ Følg gjeldende instrukser i docs/prosjektinstruks.md på main i peohol/lanbort.
 ## 3. Arbeidsflyt
 
 1. **Bestilling.** Koordinatoren finner eller oppretter et kort Issue med hva som skal oppnås og hvorfor, og ser etter åpne Issues og PR-er som gjelder det samme, så arbeid ikke dupliseres. Uavhengige deler går til parallelle arbeidstråder; to tråder endrer ikke samme kode eller felles fil samtidig. Koordinatoren avklarer selv det som følger av docs og planene, og spør Peder bare om reelle produktbeslutninger.
-2. **Implementering.** Arbeidstråden arbeider på egen gren fra oppdatert `main`, kjører relevante kontroller ([CLAUDE.md](../CLAUDE.md), «Verification»), og oppretter en PR etter malen med `Closes #N` (eller `Refs #N` for en delleveranse). Den melder fra til koordinatoren når PR-en er klar til kontroll.
+2. **Implementering.** Arbeidstråden arbeider på egen gren fra oppdatert `main`, kjører målrettede kontroller av det den endrer og overlater hele testpakken til CI ([CLAUDE.md](../CLAUDE.md), «Verification»), og oppretter en PR etter malen med `Closes #N` (eller `Refs #N` for en delleveranse). Den melder fra til koordinatoren når PR-en er klar til kontroll.
 3. **Kontroll.** Koordinatoren starter en PR-kontrollør for PR-en, høyst én per PR. Kontrolløren skriver vurderingen i PR-en og gir **også** arbeidstråden direkte beskjed, fordi en GitHub-kommentar ikke alltid vekker en tråd.
 4. **Retting.** Arbeidstråden retter, pusher og gir kontrolløren direkte beskjed om ny versjon. Kontrolløren vurderer den nye HEAD-en.
 5. **Sammenslåing og utrulling.** Kontrolløren slår sammen den kontrollerte commit-SHA-en, verifiserer utrullingen og gir arbeidstråden og koordinatoren beskjed ([pr-kontrollstandard.md](pr-kontrollstandard.md) §7–8).

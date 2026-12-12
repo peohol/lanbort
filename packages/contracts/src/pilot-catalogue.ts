@@ -13,6 +13,8 @@
  * Public data only: never results, people or real events.
  */
 
+import { ciJobs, ciVerdictJob } from "./ci-scope";
+
 /** The catalogue's version, as stated in the matrix. */
 export const pilotCatalogueVersion = "1.2";
 
@@ -133,27 +135,14 @@ export interface PilotRequirement {
   readonly how: string;
 }
 
-/**
- * The jobs of the CI workflow (.github/workflows/ci.yml) that every version
- * must pass and the main branch must require before anything is merged.
- */
-export const pilotRequiredChecks = [
-  "quality",
-  "database",
-  "e2e",
-  "security",
-] as const;
-
-const requiredChecksText = `${pilotRequiredChecks.slice(0, -1).join(", ")} og ${pilotRequiredChecks.at(-1)}`;
-
 export const pilotRequirements: readonly PilotRequirement[] = [
   {
     id: "ci",
     phase: 0,
     check: "automatic",
     title: "De automatiske testene er grønne",
-    why: "Versjonen deltakerne bruker, har bestått alle de automatiske testene.",
-    how: `Lånbort spør GitHub om testkjøringene for akkurat den versjonen som er publisert. Alle de ${pilotRequiredChecks.length} testjobbene (${requiredChecksText}) må ha kjørt ferdig og bestått. En jobb som mangler eller ble hoppet over, teller ikke.`,
+    why: "Versjonen deltakerne bruker, har bestått alle de automatiske testene som endringene i den krever.",
+    how: `Lånbort spør GitHub om testkjøringene for akkurat den versjonen som er publisert. Hvilke testjobber som trengs, avgjøres automatisk av hva som er endret siden forrige fullstendige kontroll, og samlekontrollen «${ciVerdictJob}» består bare når hver av dem har kjørt ferdig og bestått. For hver testjobb (${ciJobs.join(", ")}) vises bestått, ikke relevant, feilet eller mangler. En jobb som ikke var relevant, regnes aldri som bestått.`,
   },
   {
     id: "deploy",
@@ -169,7 +158,7 @@ export const pilotRequirements: readonly PilotRequirement[] = [
     check: "automatic",
     title: "Bare testet kode kan publiseres",
     why: "Ingen endring skal kunne gå ut til deltakerne før de automatiske testene er grønne.",
-    how: `Lånbort sjekker hos GitHub at hovedgrenen (main) krever at alle de ${pilotRequiredChecks.length} testjobbene (${requiredChecksText}) er grønne før noe slås sammen, og at ingen, heller ikke administratorer, kan gå utenom kravet.`,
+    how: `Lånbort sjekker hos GitHub at hovedgrenen (main) krever at samlekontrollen «${ciVerdictJob}» er grønn før noe slås sammen, og at ingen, heller ikke administratorer, kan gå utenom kravet. Den består bare når alle testjobbene endringen trenger, har bestått.`,
   },
   {
     id: "migrations",
