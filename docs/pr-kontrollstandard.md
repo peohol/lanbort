@@ -73,7 +73,7 @@ Gi **i tillegg** arbeidstråden direkte beskjed om beslutningen og funnene. Skri
 
 - Bekreft fra GitHub at PR-en er slått sammen, og at Issue-et er lukket når PR-en fullførte det.
 - Har PR-en migrasjoner, kjør `migrate-dry-run` og deretter `migrate` i arbeidsflyten «Supabase production» ([local-development.md](implementation/local-development.md#hostet-produksjon)). Endrede Auth-innstillinger går tilsvarende med `config-diff` og `config-push`.
-- Bekreft at produksjonsutrullingen av sammenslåingscommiten i Vercel ble ferdig og grønn. Feiler den, si fra til koordinatoren straks.
+- Bekreft at produksjonsutrullingen av sammenslåingscommiten i Vercel ble ferdig og grønn. Er alt siden forrige vellykkede utrulling bare dokumentasjon, hopper Vercel over bygget (det står som avbrutt) og produksjonen fortsetter med forrige versjon; da er det riktig. Feiler den, si fra til koordinatoren straks.
 - Gi arbeidstråden og koordinatoren beskjed om resultatet og om noe krever Peders testing.
 
 ## 9. Oppfølging og stopp
