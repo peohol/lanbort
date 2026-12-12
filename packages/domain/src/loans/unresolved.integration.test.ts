@@ -13,6 +13,7 @@ import { submitLoanReview } from "../reviews/commands";
 import { readLoanReviews } from "../reviews/queries";
 import { connectTestDatabase } from "../testing/database";
 import { loanTestKit } from "../testing/loans";
+import { serializeReviewWindows } from "../testing/reviews";
 import { approveLoanRequest } from "./approval";
 import { reportHandover } from "./handover";
 import { unresolvedEndingProcess } from "./policies";
@@ -95,6 +96,8 @@ async function disputedLoan() {
 }
 
 describe("an administratively unresolved loan (PS-LOAN-018–019)", () => {
+  // One test reviews in a window another file's job could close.
+  serializeReviewWindows(db);
   it("ends by no party, and blocks the object until an owner confirms having it back", async () => {
     const { owner, borrower, coOwner, objectId, loanId, environmentId } =
       await disputedLoan();

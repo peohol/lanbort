@@ -11,6 +11,7 @@ import { publishObject } from "../publications/commands";
 import { submitLoanReview } from "../reviews/commands";
 import { connectTestDatabase } from "../testing/database";
 import { loanTestKit } from "../testing/loans";
+import { serializeReviewWindows } from "../testing/reviews";
 import { listCaseInterventions } from "../platform/intervention-commands";
 import { completeAccountClosure } from "./deletion";
 import {
@@ -636,6 +637,7 @@ describe("moving a duplicate's objects (PS-ADM-009)", () => {
 });
 
 describe("false identity (PS-ADM-010)", () => {
+  serializeReviewWindows(db);
   it("records the finding as an internal signal and changes no history", async () => {
     const platform = await steward();
     const { owner, borrower, loanId } = await reservedLoan();

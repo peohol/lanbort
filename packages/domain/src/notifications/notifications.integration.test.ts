@@ -37,6 +37,7 @@ import { acceptFriendRequest, sendFriendRequest } from "../social/commands";
 import { acquaint } from "../testing/acquaintance";
 import { connectTestDatabase } from "../testing/database";
 import { loanTestKit } from "../testing/loans";
+import { serializeReviewWindows } from "../testing/reviews";
 import { deliverAll } from "../testing/outbox";
 import { serializeTypeChanges } from "../testing/type-changes";
 import {
@@ -953,6 +954,7 @@ describe("environments and co-ownership", () => {
 
 // Last in the file: the deadline case moves the clock 15 days ahead.
 describe("reviews (PS-TRUST-003)", () => {
+  serializeReviewWindows(db);
   /** A loan the borrower cancelled: both parties review communication. */
   async function cancelledLoan() {
     const setup = await reservedLoan(2, 4);

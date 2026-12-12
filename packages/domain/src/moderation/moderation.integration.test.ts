@@ -25,6 +25,7 @@ import { platformQueueIds } from "../testing/cases";
 import { connectTestDatabase } from "../testing/database";
 import { registerTestUser } from "../testing/identities";
 import { loanTestKit } from "../testing/loans";
+import { serializeReviewWindows } from "../testing/reviews";
 import {
   escalateReport,
   reportInEnvironment,
@@ -601,6 +602,7 @@ describe("reports after a block (PS-USR-006, PS-TRUST-013)", () => {
 });
 
 describe("moderation of reviews (PS-TRUST-014–015)", () => {
+  serializeReviewWindows(db);
   /** A returned loan whose parties reviewed each other, published. */
   async function reviewedLoan() {
     const setup = await published();
