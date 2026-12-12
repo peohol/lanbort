@@ -24,7 +24,7 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 | ID | Prioritet | Fase | Testhandling | Forventet resultat |
 | --- | :---: | :---: | --- | --- |
 | A01 | B | 1 | Inviter en ny person, og la vedkommende logge inn med e-postkode og fullføre kontoen | Personen som ble invitert, får e-post, kan logge inn med en kode og fylle ut navn og bekrefte at hen er over 18. Etterpå havner hen på Hjem. |
-| A02 | B | 0 | Prøv å lage konto med en e-postadresse som ikke er invitert | Ingen konto blir laget, og ingen kode kommer. Det som står på skjermen, er det samme som for en invitert adresse, så man kan ikke se om adressen er invitert eller ikke. |
+| A02 | B | 0 | PRØVEENDRING: Prøv å lage konto med en e-postadresse som ikke er invitert | Ingen konto blir laget, og ingen kode kommer. Det som står på skjermen, er det samme som for en invitert adresse, så man kan ikke se om adressen er invitert eller ikke. |
 | A03 | B | 1 | Prøv riktig kode, feil kode, gammel kode og en kode som allerede er brukt | Riktig kode logger deg inn. Feil, utløpt eller allerede brukt kode blir avvist med samme melding, og meldingen røper ikke om e-postadressen har en konto. |
 | A04 | O | 1 | Logg ut og inn igjen, også i en annen nettleser, og se at alt er der fortsatt | Etter at du har logget ut og inn igjen, både i samme og i en annen nettleser, er kontoen, profilen og tingene, lånene og vennene dine som før. |
 | A05 | O | 2 | Endre profilbilde, varslingsvalg og utseende, og se at det er lagret etter ny innlogging | Endringene i profilbilde, hvem som ser bildet, og varslingsvalg blir lagret og er der fortsatt etter at du har logget ut og inn igjen. |
