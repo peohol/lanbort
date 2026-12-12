@@ -6,6 +6,7 @@ import {
   ciJobStates,
   ciJobs,
   ciVerdictJob,
+  classifyChange,
 } from "@lanbort/contracts";
 import {
   checkNotificationEmail,
@@ -246,8 +247,14 @@ async function ciCheck(
   );
 }
 
+/**
+ * Production runs the newest version of main that changes the app: a
+ * commit with only documentation is not built (`scripts/ci/vercel-ignore.mts`),
+ * so what main has after the published version may only be that.
+ */
 async function deployCheck(
   repository: GitHubRepository,
+  get: GitHubGet,
   facts: Facts,
   env: Env,
 ) {
@@ -266,21 +273,51 @@ async function deployCheck(
     },
   ];
 
-  return branch.commit.sha === sha
-    ? check(
-        "deploy",
-        "passed",
-        `Produksjonen kjører den nyeste versjonen av ${branch.name}.`,
-        details,
-        links,
-      )
-    : check(
-        "deploy",
-        "failed",
-        `Produksjonen kjører ikke den nyeste versjonen av ${branch.name}. Den nyeste er kanskje ikke publisert ennå.`,
-        details,
-        links,
-      );
+  if (branch.commit.sha === sha) {
+    return check(
+      "deploy",
+      "passed",
+      `Produksjonen kjører den nyeste versjonen av ${branch.name}.`,
+      details,
+      links,
+    );
+  }
+
+  const newer = await get<{
+    status: string;
+    total_commits: number;
+    files?: { filename: string; previous_filename?: string }[];
+  }>(`/compare/${sha}...${branch.commit.sha}`);
+  const files = newer.files ?? [];
+  // GitHub lists at most 300 files; with more, it cannot be told.
+  const onlyDocs =
+    newer.status === "ahead" &&
+    files.length > 0 &&
+    files.length < 300 &&
+    classifyChange(
+      files.flatMap((file) => [file.filename, file.previous_filename ?? ""]),
+    ).scope === "docs";
+
+  if (onlyDocs) {
+    return check(
+      "deploy",
+      "passed",
+      `Produksjonen kjører den nyeste versjonen av ${branch.name} som endrer appen. Det som er nyere, er bare dokumentasjon.`,
+      [
+        ...details,
+        `${newer.total_commits} nyere ${newer.total_commits === 1 ? "endring" : "endringer"} med bare dokumentasjon (${files.length} filer).`,
+      ],
+      links,
+    );
+  }
+
+  return check(
+    "deploy",
+    "failed",
+    `Produksjonen kjører ikke den nyeste versjonen av ${branch.name}. Den nyeste er kanskje ikke publisert ennå.`,
+    details,
+    links,
+  );
 }
 
 async function protectedFlowCheck(
@@ -622,8 +659,8 @@ export async function runPilotChecks(
     fromGitHub("ci", (repo, read) =>
       ciCheck(repo, read, deps.env.VERCEL_GIT_COMMIT_SHA),
     ),
-    fromGitHub("deploy", (repo, _read, known) =>
-      deployCheck(repo, known, deps.env),
+    fromGitHub("deploy", (repo, read, known) =>
+      deployCheck(repo, read, known, deps.env),
     ),
     fromGitHub("protected-flow", protectedFlowCheck),
     guarded("migrations", "databasen", () =>
