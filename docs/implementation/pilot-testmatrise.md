@@ -3367,7 +3367,7 @@ Den private journalen har én post per ID per testgjennomføring, med status, ti
 2. Gå til vercel.com, åpne Lånbort-prosjektet og velg «Logs». Søk etter «s09-loggtest». Se om besøket fra steg 1 står der, med tidspunkt og status.
 3. Fortsatt i «Logs»: søk etter e-postadressen til testkontoen, deretter etter fornavnet til testdeltakeren og etter navnet på testtingen. Noter om noen av søkene gir treff.
 4. Fortsatt i «Logs»: vis bare feil (nivå «Error») for det siste døgnet. Les noen av linjene, og se om de bare har tekniske opplysninger (adresse i appen, status, varighet, feilkode) eller også navn, e-post eller meldingstekst. Noter hvor mange feil det var.
-5. I Vercel: åpne «Deployments». Se at den nyeste produksjonsdeployen står som «Ready».
+5. I Vercel: åpne «Deployments». Se at den nyeste produksjonsdeployen som ikke står som «Canceled», står som «Ready». («Canceled» betyr at Vercel hoppet over bygget, fordi bare dokumentasjon var endret.)
 6. I Vercel: åpne «Settings», og velg «My Notifications» under «Account». Se om «Deployment Failures» er slått på for e-post.
 7. Gå til github.com/peohol/lanbort og velg «Actions». Se om siste kjøring av «CI» på main er grønn.
 8. I «Actions»: velg «Restore drill» i listen til venstre. Se om det finnes en grønn kjøring den siste måneden (den kjører den 1. i hver måned). Åpne den, og se om sammendraget under «Restore drill» sier hvor mange sekunder gjenopprettingen tok, med målet «target: 8 hours».
