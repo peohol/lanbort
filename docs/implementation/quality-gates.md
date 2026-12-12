@@ -1,6 +1,6 @@
 # Kvalitetsporter
 
-> **Status:** Obligatoriske porter før de angitte milepælene. Hvor hver port står, er samlet i [status 15. oktober 2026](#status-15-oktober-2026).
+> **Status:** Obligatoriske porter før de angitte milepælene (prøve). Hvor hver port står, er samlet i [status 15. oktober 2026](#status-15-oktober-2026).
 
 ## Port A — Før domeneutvidelse etter fase 1
 
