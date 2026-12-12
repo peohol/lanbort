@@ -1,8 +1,11 @@
 import { newAccountsOpen } from "@lanbort/auth";
 import {
+  type CiJobState,
   type PilotCheckResult,
   type PilotCheckStatus,
-  pilotRequiredChecks,
+  ciJobStates,
+  ciJobs,
+  ciVerdictJob,
 } from "@lanbort/contracts";
 import {
   checkNotificationEmail,
@@ -123,8 +126,33 @@ function gitHubFacts(get: GitHubGet) {
 
 type Facts = ReturnType<typeof gitHubFacts>;
 
-const requiredText = pilotRequiredChecks.join(", ");
+interface CheckRun {
+  id: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+  app: { slug: string } | null;
+}
 
+/** How a run stands, `undefined` when there is none. */
+const runState = (run: CheckRun | undefined) =>
+  !run
+    ? undefined
+    : run.status !== "completed"
+      ? "running"
+      : run.conclusion === "success"
+        ? "passed"
+        : run.conclusion === "skipped"
+          ? "skipped"
+          : "failed";
+
+/**
+ * The CI of the published version (local-development.md «CI-kontroller»):
+ * the verdict job passes only when every job the change needed passed, so
+ * it decides; the jobs are shown each as passed, not relevant, failed or
+ * missing. A skipped job counts as not relevant only under a passed
+ * verdict, and never as passed.
+ */
 async function ciCheck(
   repository: GitHubRepository,
   get: GitHubGet,
@@ -132,46 +160,36 @@ async function ciCheck(
 ) {
   if (!sha) return onlyPublished("ci");
 
-  const { check_runs: all } = await get<{
-    check_runs: {
-      id: number;
-      name: string;
-      status: string;
-      conclusion: string | null;
-      app: { slug: string } | null;
-    }[];
-  }>(`/commits/${sha}/check-runs?per_page=100`);
-  // The newest run of each required job on exactly this commit.
-  const runs = pilotRequiredChecks.map((name) =>
+  const { check_runs: all } = await get<{ check_runs: CheckRun[] }>(
+    `/commits/${sha}/check-runs?per_page=100`,
+  );
+  // The newest run of each job on exactly this commit.
+  const newest = (name: string) =>
     all
       .filter((run) => run.app?.slug === "github-actions" && run.name === name)
-      .reduce<(typeof all)[number] | undefined>(
-        (newest, run) => (newest && newest.id > run.id ? newest : run),
+      .reduce<CheckRun | undefined>(
+        (found, run) => (found && found.id > run.id ? found : run),
         undefined,
-      ),
-  );
-  const outcomes = pilotRequiredChecks.map((name, index) => {
-    const run = runs[index];
+      );
+  const verdict = runState(newest(ciVerdictJob));
+  const jobs = ciJobs.map((name) => {
+    const state = runState(newest(name));
+    const shown: CiJobState =
+      state === "skipped"
+        ? verdict === "passed"
+          ? "irrelevant"
+          : "missing"
+        : (state ?? "missing");
 
-    return {
-      name,
-      state: !run
-        ? "missing"
-        : run.status !== "completed"
-          ? "running"
-          : run.conclusion === "success"
-            ? "passed"
-            : "failed",
-      shown: !run
-        ? "ikke kjørt"
-        : run.status === "completed"
-          ? (run.conclusion ?? "ukjent")
-          : run.status,
-    };
+    return { name, state, shown };
   });
+  const named = (shown: CiJobState) =>
+    jobs.filter((job) => job.shown === shown).map(({ name }) => name);
+
   const details = [
     `Versjon ${short(sha)}.`,
-    ...outcomes.map(({ name, shown }) => `${name}: ${shown}`),
+    `${ciVerdictJob}: ${ciJobStates[!verdict || verdict === "skipped" ? "missing" : verdict]}`,
+    ...jobs.map(({ name, shown }) => `${name}: ${ciJobStates[shown]}`),
   ];
   const links = [
     {
@@ -179,28 +197,21 @@ async function ciCheck(
       href: gitHubPage(repository, `/commit/${sha}/checks`),
     },
   ];
-  const named = (state: string) =>
-    outcomes
-      .filter((outcome) => outcome.state === state)
-      .map(({ name }) => name);
   const failed = named("failed");
-  const running = named("running");
-  const missing = named("missing");
-  const total = pilotRequiredChecks.length;
 
-  // Only a job that ran to the end and succeeded counts: one that was
-  // skipped, cancelled or never ran is no test of this version.
-  if (failed.length > 0) {
+  // A job that ran and failed, also one run again after the verdict, is
+  // never outweighed.
+  if (verdict === "failed" || failed.length > 0) {
     return check(
       "ci",
       "failed",
-      `${failed.length} av ${total} testjobber er ikke bestått for versjonen som er publisert: ${failed.join(", ")}.`,
+      `Testene er ikke bestått for versjonen som er publisert${failed.length > 0 ? `: ${failed.join(", ")} feilet` : ""}.`,
       details,
       links,
     );
   }
 
-  if (running.length > 0) {
+  if (verdict === "running" || named("running").length > 0) {
     return check(
       "ci",
       "unchecked",
@@ -210,21 +221,29 @@ async function ciCheck(
     );
   }
 
-  return missing.length > 0
-    ? check(
-        "ci",
-        "failed",
-        `${missing.length} av ${total} testjobber ble ikke kjørt for versjonen som er publisert: ${missing.join(", ")}.`,
-        details,
-        links,
-      )
-    : check(
-        "ci",
-        "passed",
-        `Alle ${total} testjobbene (${requiredText}) er grønne for versjonen som er publisert.`,
-        details,
-        links,
-      );
+  if (verdict !== "passed") {
+    return check(
+      "ci",
+      "failed",
+      `Samlekontrollen «${ciVerdictJob}» ble ikke kjørt for versjonen som er publisert, så det er ikke vist at de påkrevde testene er bestått.`,
+      details,
+      links,
+    );
+  }
+
+  const irrelevant = named("irrelevant");
+
+  return check(
+    "ci",
+    "passed",
+    `Alle påkrevde tester er bestått for versjonen som er publisert: ${named("passed").join(", ")}.${
+      irrelevant.length > 0
+        ? ` Ikke relevante for endringene: ${irrelevant.join(", ")}.`
+        : ""
+    }`,
+    details,
+    links,
+  );
 }
 
 async function deployCheck(
@@ -319,18 +338,14 @@ async function protectedFlowCheck(
     }),
   );
 
-  const standing = pilotRequiredChecks.map((name) => {
-    const inRulesets = rulesets.filter((each) => each.checks.has(name));
-
-    return {
-      name,
-      bound:
-        (protectionBinds && protectionChecks.has(name)) ||
-        inRulesets.some((each) => each.bypass?.length === 0),
-      unknown: inRulesets.some((each) => each.bypass === undefined),
-      required: protectionChecks.has(name) || inRulesets.length > 0,
-    };
-  });
+  // Only the verdict may be required: GitHub counts a skipped job as passed.
+  const name = ciVerdictJob;
+  const inRulesets = rulesets.filter((each) => each.checks.has(name));
+  const bound =
+    (protectionBinds && protectionChecks.has(name)) ||
+    inRulesets.some((each) => each.bypass?.length === 0);
+  const unknown = inRulesets.some((each) => each.bypass === undefined);
+  const isRequired = protectionChecks.has(name) || inRulesets.length > 0;
 
   const details = [
     `Grenbeskyttelse på ${branch.name}: ${
@@ -348,10 +363,7 @@ async function protectedFlowCheck(
               : `${each.bypass.length} kan gå utenom det`
         }.`,
     ),
-    ...standing.map(
-      ({ name, bound, required: isRequired }) =>
-        `${name}: ${bound ? "påkrevd for alle" : isRequired ? "påkrevd, men noen kan gå utenom" : "ikke påkrevd"}.`,
-    ),
+    `${name}: ${bound ? "påkrevd for alle" : isRequired ? "påkrevd, men noen kan gå utenom" : "ikke påkrevd"}.`,
   ];
   const links = [
     {
@@ -359,13 +371,11 @@ async function protectedFlowCheck(
       href: gitHubPage(repository, "/settings/branches"),
     },
   ];
-  const loose = standing.filter((each) => !each.bound);
-
-  if (loose.length === 0) {
+  if (bound) {
     return check(
       "protected-flow",
       "passed",
-      `${branch.name} krever at alle ${pilotRequiredChecks.length} testjobbene er grønne før noe slås sammen, og ingen kan gå utenom det.`,
+      `${branch.name} krever at samlekontrollen «${ciVerdictJob}» er grønn før noe slås sammen, og ingen kan gå utenom det.`,
       details,
       links,
     );
@@ -373,7 +383,7 @@ async function protectedFlowCheck(
 
   // What is required, but only through a ruleset whose bypass list could
   // not be seen, is neither shown to hold nor to fail.
-  return loose.every((each) => each.required && each.unknown)
+  return isRequired && unknown
     ? check(
         "protected-flow",
         "unchecked",
@@ -384,7 +394,7 @@ async function protectedFlowCheck(
     : check(
         "protected-flow",
         "failed",
-        `${branch.name} slipper gjennom endringer uten grønne tester: ${loose.map(({ name }) => name).join(", ")} er ikke påkrevd for alle.`,
+        `${branch.name} slipper gjennom endringer uten grønne tester: ${name} er ikke påkrevd for alle.`,
         details,
         links,
       );

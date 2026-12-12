@@ -47,7 +47,7 @@ Lånbort-specific rules:
 
 ## Verification
 
-Verify your own work as far as the environment permits: run the smallest sufficient set of targeted tests, type checking, linting and build. `pnpm check` is the full local quality check. Database, browser-test and migration commands are in `docs/implementation/local-development.md`. Fix failures caused by the change and inspect the final diff for unrelated changes. If something can only be verified by the owner, verify everything else first and ask only for that specific UI or device check.
+Verify your own work as far as the environment permits: run the smallest sufficient set of targeted tests, type checking, linting and build for what you changed, and reuse the running local database and a still-valid build. Do not run the whole suite or rebuild after every small change; CI runs the checks the change needs (risk-based, «CI-kontroller» in `docs/implementation/local-development.md`, which also has the database, browser-test and migration commands). `pnpm check` is the full local quality check when a change is broad. Fix failures caused by the change and inspect the final diff for unrelated changes. If something can only be verified by the owner, verify everything else first and ask only for that specific UI or device check.
 
 ## External services
 

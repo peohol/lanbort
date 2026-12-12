@@ -16,7 +16,7 @@ Målet er å ta gode, tilstrekkelig kontrollerte endringer raskt i bruk, uten at
 1. Hent gjeldende tilstand: PR-nummer, base, HEAD-SHA, Issue, avhengigheter, CI-status og tidligere funn (også Codex' og tidligere kontrollrunders). Er HEAD uendret siden forrige vurdering, sjekk bare base, CI og avhengigheter.
 2. Les hele diffen, alle endrede filer og relevante tilgrensende kodebaner, tester og docs. PR-beskrivelsen er en påstand som skal kontrolleres, ikke et bevis.
 3. Still spørsmålene i §3 og vurder risikoområdene i §4 som er relevante.
-4. Kjør målrettede tester og kontroller når det trengs for å vurdere endringen ([local-development.md](implementation/local-development.md)). Ved endret brukerflate: prøv minst ett representativt forløp lokalt med syntetiske data når det er mulig, aldri mot produksjon eller ekte brukerdata. Påstå aldri at noe er sett eller testet når det ikke er det.
+4. Bruk CI-resultatene for gjeldende HEAD-SHA, og se i oppsummeringen av `required` at det automatiske omfanget passer endringen ([CI-kontroller](implementation/local-development.md#ci-kontroller)). Gjenta ikke det CI har kjørt; kjør egne målrettede tester bare for det CI ikke dekker eller en konkret mistanke, og start full kontroll for PR-grenen når omfanget virker for smalt. Ved endret brukerflate: prøv minst ett representativt forløp lokalt med syntetiske data når det er mulig, aldri mot produksjon eller ekte brukerdata. Påstå aldri at noe er sett eller testet når det ikke er det.
 5. Gjør en selvstendig andre gjennomgang av de viktigste kjørebanene og risikoene. Fortsett etter første alvorlige funn, og samle alle vesentlige funn i samme runde. Ved ny versjon: kontroller tidligere funn, den nye diffen og det som ellers kan være berørt.
 6. Kan noe vesentlig ikke kontrolleres, si hva som mangler. Godkjenn aldri på grunnlag av antakelser.
 
@@ -39,7 +39,7 @@ Grønn CI er ikke det første spørsmålet:
 - **Dataintegritet og migrasjoner.** Migrasjoner endres aldri etter at de er pushet; feil rettes med en ny. Kontroller rettigheter for appens databaserolle, vakter på tabeller som bare skal vokse, atomisitet, risiko for datatap og pgTAP-dekning. En destruktiv migrasjon krever Peders ja før sammenslåing.
 - **Personvern.** Bare nødvendige personopplysninger; ingen hemmeligheter, private meldinger eller unødvendige personopplysninger i logger, testdata, skjermbilder eller PR-kommentarer. Repoet er offentlig.
 - **Drift.** Funksjonsbrytere, miljøvariabler, planlagte jobber og eksterne tjenester: endringen virker i produksjon uten skjulte manuelle steg, eller steget er beskrevet i PR-en.
-- **Testene.** Dekker de reell funksjonalitet og de vesentlige risikoene, ikke bare tekniske detaljer? Grønne tester er nødvendige, ikke tilstrekkelige. Tester svekkes, hoppes over eller settes i karantene aldri for å få grønt. Overdimensjonerte tester er også et funn når de gjør koden tyngre å vedlikeholde uten å beskytte noe vesentlig.
+- **Testene.** Dekker de reell funksjonalitet og de vesentlige risikoene, ikke bare tekniske detaljer? Grønne tester er nødvendige, ikke tilstrekkelige. Tester svekkes, hoppes over eller settes i karantene aldri for å få grønt, og endringer i CI-oppsettet eller klassifiseringen må ikke kunne gi en endring smalere kontroll enn risikoen tilsier. Overdimensjonerte tester er også et funn når de gjør koden tyngre å vedlikeholde uten å beskytte noe vesentlig.
 
 ## 5. Terskel for funn
 
@@ -64,7 +64,7 @@ Gi **i tillegg** arbeidstråden direkte beskjed om beslutningen og funnene. Skri
 ## 7. Vilkår for sammenslåing
 
 - PR-en er fra en arbeidstråd i prosjektet (§1), ikke utkast, rettet mot `main`, uten uløste blokkerende funn, og avhengighetene er slått sammen i riktig rekkefølge.
-- Alle påkrevde kontroller i grenbeskyttelsen på `main` er grønne for gjeldende HEAD-SHA. Bekreft fra GitHub at grenbeskyttelsen fortsatt krever dem; er den svekket, slå ikke sammen og si fra til koordinatoren. Omgå aldri grenbeskyttelsen.
+- Samlekontrollen `required`, som grenbeskyttelsen på `main` krever, er grønn for gjeldende HEAD-SHA. Bekreft fra GitHub at grenbeskyttelsen fortsatt krever den for alle; er den svekket, slå ikke sammen og si fra til koordinatoren. Omgå aldri grenbeskyttelsen.
 - Vesentlige funn fra Codex er vurdert og enten rettet eller begrunnet avvist.
 - Peders ja foreligger der [prosjektinstruks.md](prosjektinstruks.md) §4 eller et annet styrende dokument krever det.
 - Kontroller HEAD-SHA rett før sammenslåing, og slå sammen med squash bundet til den kontrollerte SHA-en (GitHubs merge-API med `sha`). Er koden endret siden kontrollen, kreves ny vurdering. Har `main` flyttet seg, vurder om det påvirker PR-en (særlig migrasjoner, delte API-er og felles komponenter). Bruk ikke automatisk sammenslåing.
