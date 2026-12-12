@@ -68,7 +68,7 @@ I tillegg til pilotport:
 
 Hver rad sier hva slags sjekk påstanden hviler på:
 
-- **Test:** databasetester (pgTAP), integrasjonstester og nettlesertester, som kjører i CI på hver endring.
+- **Test:** databasetester (pgTAP), integrasjonstester og nettlesertester i CI. De kjører i sin helhet for hver kodeendring, både i PR-en og på `main`, og ukentlig på `main`; endringer i bare dokumentasjon eller stilene til én side får de kontrollene som er relevante ([CI-kontroller](local-development.md#ci-kontroller)). Hemmelighetsskanning og avhengighetskontroll kjører for hver endring.
 - **Produksjon:** lest fra eller kjørt mot det hostede oppsettet (Supabase, Vercel og www.lånbort.no).
 - **Uavhengig:** gjort av noen utenfor prosjektet. Ingen slik gjennomgang er gjort ennå. Alt under er bygget og sjekket av Claude.
 

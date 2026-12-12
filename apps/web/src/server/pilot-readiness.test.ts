@@ -1,5 +1,11 @@
-import { readFileSync } from "node:fs";
-import { type PilotCheckResult, pilotRequiredChecks } from "@lanbort/contracts";
+import { readFileSync, readdirSync } from "node:fs";
+import {
+  type PilotCheckResult,
+  ciJobs,
+  ciScopeJob,
+  ciVerdictJob,
+  ciVisualSpecs,
+} from "@lanbort/contracts";
 import { describe, expect, it } from "vitest";
 import { type PilotCheckDeps, runPilotChecks } from "./pilot-readiness";
 
@@ -46,14 +52,14 @@ const healthy: Answers = {
     protection: {
       required_status_checks: {
         enforcement_level: "everyone",
-        contexts: ["quality", "database", "e2e", "security"],
+        contexts: ["required"],
       },
     },
   },
   "/rules/branches/main": [],
   [`/commits/${sha}/check-runs?per_page=100`]: {
-    check_runs: ["quality", "database", "e2e", "security"].map((name) =>
-      run(name),
+    check_runs: ["quality", "database", "e2e", "security", "required"].map(
+      (name) => run(name),
     ),
   },
   "/actions/workflows/restore-drill.yml/runs?branch=main&status=completed&per_page=1":
@@ -137,7 +143,7 @@ describe("the pilot's automatic readiness checks", () => {
       expect(results[id]!.details.length, id).toBeGreaterThan(0);
     }
     expect(results.ci!.summary).toBe(
-      "Alle 4 testjobbene (quality, database, e2e, security) er grønne for versjonen som er publisert.",
+      "Alle påkrevde tester er bestått for versjonen som er publisert: quality, database, e2e, security.",
     );
     expect(results.ci!.links).toEqual([
       {
@@ -167,7 +173,7 @@ describe("the pilot's automatic readiness checks", () => {
           fetch: fakeFetch({
             ...healthy,
             "/branches/main": { name: "main", commit: { sha: "f".repeat(40) } },
-            ...ciAnswer(run("e2e", "failure")),
+            ...ciAnswer(run("e2e", "failure"), run("required", "failure")),
             "/actions/workflows/restore-drill.yml/runs?branch=main&status=completed&per_page=1":
               {
                 workflow_runs: [
@@ -189,20 +195,21 @@ describe("the pilot's automatic readiness checks", () => {
     expect(results.ci).toMatchObject({
       status: "failed",
       summary:
-        "1 av 4 testjobber er ikke bestått for versjonen som er publisert: e2e.",
+        "Testene er ikke bestått for versjonen som er publisert: e2e feilet.",
       details: [
         `Versjon ${sha.slice(0, 7)}.`,
-        "quality: ikke kjørt",
-        "database: ikke kjørt",
-        "e2e: failure",
-        "security: ikke kjørt",
+        "required: feilet",
+        "quality: mangler",
+        "database: mangler",
+        "e2e: feilet",
+        "security: mangler",
       ],
     });
     expect(results.deploy!.status).toBe("failed");
     expect(results["protected-flow"]).toMatchObject({
       status: "failed",
       summary:
-        "main slipper gjennom endringer uten grønne tester: quality, database, e2e, security er ikke påkrevd for alle.",
+        "main slipper gjennom endringer uten grønne tester: required er ikke påkrevd for alle.",
     });
     expect(results["restore-drill"]).toMatchObject({
       status: "failed",
@@ -216,46 +223,82 @@ describe("the pilot's automatic readiness checks", () => {
     });
   });
 
-  it("pass CI only when every required job ran to success on that commit", async () => {
+  it("pass CI only when the verdict passed, and never call a skipped job passed", async () => {
     const ciWith = async (...runs: ReturnType<typeof run>[]) =>
       byId(
         await runPilotChecks(
           deps({ fetch: fakeFetch({ ...healthy, ...ciAnswer(...runs) }) }),
         ),
       ).ci!;
-    const others = ["quality", "database", "e2e"].map((name) => run(name));
+    const docsOnly = [
+      run("quality"),
+      run("database", "skipped"),
+      run("e2e", "skipped"),
+      run("security"),
+    ];
 
-    // A job that was skipped, or never ran, is no test of this version.
-    expect(await ciWith(...others, run("security", "skipped"))).toMatchObject({
+    // Documentation only: the jobs it did not need are not relevant.
+    expect(await ciWith(...docsOnly, run("required"))).toMatchObject({
+      status: "passed",
+      summary:
+        "Alle påkrevde tester er bestått for versjonen som er publisert: quality, security. Ikke relevante for endringene: database, e2e.",
+      details: [
+        `Versjon ${sha.slice(0, 7)}.`,
+        "required: bestått",
+        "quality: bestått",
+        "database: ikke relevant",
+        "e2e: ikke relevant",
+        "security: bestått",
+      ],
+    });
+    // Without a passed verdict nothing skipped is shown as not relevant.
+    expect(await ciWith(...docsOnly, run("required", "failure"))).toMatchObject(
+      {
+        status: "failed",
+        summary: "Testene er ikke bestått for versjonen som er publisert.",
+      },
+    );
+    expect(await ciWith(...docsOnly)).toMatchObject({
       status: "failed",
       summary:
-        "1 av 4 testjobber er ikke bestått for versjonen som er publisert: security.",
+        "Samlekontrollen «required» ble ikke kjørt for versjonen som er publisert, så det er ikke vist at de påkrevde testene er bestått.",
+      details: expect.arrayContaining([
+        "required: mangler",
+        "database: mangler",
+      ]),
     });
-    expect(await ciWith(...others, run("security", "neutral"))).toMatchObject({
-      status: "failed",
-    });
-    expect(await ciWith(...others)).toMatchObject({
-      status: "failed",
-      summary:
-        "1 av 4 testjobber ble ikke kjørt for versjonen som er publisert: security.",
-    });
+    // A skipped or cancelled verdict is no verdict.
+    expect(await ciWith(...docsOnly, run("required", "skipped"))).toMatchObject(
+      { status: "failed" },
+    );
     expect(
-      await ciWith(...others, run("security", null, "in_progress")),
+      await ciWith(...docsOnly, run("required", "cancelled")),
+    ).toMatchObject({ status: "failed" });
+    expect(
+      await ciWith(...docsOnly, run("required", null, "in_progress")),
     ).toMatchObject({
       status: "unchecked",
       summary: "Testene kjører fortsatt. Kontroller igjen når de er ferdige.",
     });
-    // A job from another app with the same name does not stand in for it.
+    // A verdict from another app with the same name does not count.
     expect(
-      await ciWith(...others, { ...run("security"), app: { slug: "other" } }),
+      await ciWith(...docsOnly, { ...run("required"), app: { slug: "other" } }),
     ).toMatchObject({ status: "failed" });
-    // The newest run of a job counts: a re-run that passed replaces a failure.
+    // The newest run counts: a re-run that passed replaces a failure, and a
+    // job that failed when run again after the verdict is not outweighed.
     expect(
-      await ciWith(...others, run("security", "failure"), run("security")),
+      await ciWith(...docsOnly, run("required", "failure"), run("required")),
     ).toMatchObject({ status: "passed" });
+    expect(
+      await ciWith(...docsOnly, run("required"), run("quality", "failure")),
+    ).toMatchObject({
+      status: "failed",
+      summary:
+        "Testene er ikke bestått for versjonen som er publisert: quality feilet.",
+    });
   });
 
-  it("pass protection only when main requires every job of everyone", async () => {
+  it("pass protection only when main requires the verdict of everyone", async () => {
     const protectedBy = async (answers: Answers) =>
       byId(
         await runPilotChecks(
@@ -274,13 +317,15 @@ describe("the pilot's automatic readiness checks", () => {
         },
       },
     });
-    const all = ["quality", "database", "e2e", "security"];
+    const all = ["required"];
 
-    // One required test is not all of them.
-    expect(await protectedBy(protection(["quality"]))).toMatchObject({
+    // The jobs alone are not enough: GitHub counts a skipped one as passed.
+    expect(
+      await protectedBy(protection(["quality", "database", "e2e", "security"])),
+    ).toMatchObject({
       status: "failed",
       summary:
-        "main slipper gjennom endringer uten grønne tester: database, e2e, security er ikke påkrevd for alle.",
+        "main slipper gjennom endringer uten grønne tester: required er ikke påkrevd for alle.",
     });
     // Administrators may go around protection that is not for everyone.
     expect(await protectedBy(protection(all, "non_admins"))).toMatchObject({
@@ -409,18 +454,54 @@ describe("the pilot's automatic readiness checks", () => {
   });
 });
 
-describe("the tests every version must pass", () => {
-  it("are the jobs of the CI workflow, all of them", () => {
-    const workflow = readFileSync(
-      new URL("../../../../.github/workflows/ci.yml", import.meta.url),
-      "utf8",
-    );
-    const jobs = [
-      ...workflow
-        .slice(workflow.indexOf("\njobs:\n"))
-        .matchAll(/^ {2}([a-z0-9_-]+):\s*$/gm),
-    ].map(([, name]) => name);
+describe("the CI workflow the pilot relies on", () => {
+  const workflow = readFileSync(
+    new URL("../../../../.github/workflows/ci.yml", import.meta.url),
+    "utf8",
+  );
+  const jobs = workflow.slice(workflow.indexOf("\njobs:\n"));
+  /** The text of one job, up to the next. */
+  const job = (name: string) => {
+    const start = jobs.indexOf(`\n  ${name}:\n`);
+    const end = jobs.slice(start + 1).search(/\n {2}[a-z0-9_-]+:\n/);
+    return jobs.slice(start, end < 0 ? undefined : start + 1 + end);
+  };
 
-    expect([...pilotRequiredChecks].sort()).toEqual(jobs.sort());
+  it("has the jobs of the model, the scope and the verdict", () => {
+    const names = [...jobs.matchAll(/^ {2}([a-z0-9_-]+):\s*$/gm)].map(
+      ([, name]) => name,
+    );
+
+    expect(names.sort()).toEqual([ciScopeJob, ...ciJobs, ciVerdictJob].sort());
+  });
+
+  it("runs each job only when the scope needs it", () => {
+    for (const name of ciJobs) {
+      expect(job(name), name).toContain(`needs: ${ciScopeJob}`);
+      expect(job(name), name).toContain(
+        `if: contains(fromJSON(needs.${ciScopeJob}.outputs.jobs), '${name}')`,
+      );
+    }
+  });
+
+  it("decides the verdict after every job, whatever happened to them", () => {
+    const verdict = job(ciVerdictJob);
+
+    expect(verdict).toContain(`needs: [${[ciScopeJob, ...ciJobs].join(", ")}]`);
+    expect(verdict).toContain("if: always()");
+    expect(verdict).toContain("ci-scope.mts verdict");
+  });
+
+  it("selects visual browser tests that exist", () => {
+    const specs = readdirSync(new URL("../../e2e", import.meta.url));
+
+    for (const filter of ciVisualSpecs) {
+      expect(
+        specs.some(
+          (spec) => spec.includes(filter) && spec.endsWith(".spec.ts"),
+        ),
+        filter,
+      ).toBe(true);
+    }
   });
 });
