@@ -150,7 +150,7 @@ export const pilotRequirements: readonly PilotRequirement[] = [
     check: "automatic",
     title: "Deltakerne får den nyeste versjonen",
     why: "Appen som er ute, er den nyeste versjonen av hovedgrenen, ikke en eldre versjon eller en prøveversjon.",
-    how: "Lånbort sjekker at den kjører i produksjon, og sammenligner versjonen sin med den nyeste på hovedgrenen (main) i GitHub.",
+    how: "Lånbort sjekker at den kjører i produksjon, og sammenligner versjonen sin med den nyeste på hovedgrenen (main) i GitHub. Endringer med bare dokumentasjon bygges og publiseres ikke, så det som er nyere enn den publiserte versjonen, kan bare være det.",
   },
   {
     id: "protected-flow",

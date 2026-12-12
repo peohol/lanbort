@@ -184,6 +184,11 @@ describe("the pilot's automatic readiness checks", () => {
           fetch: fakeFetch({
             ...healthy,
             "/branches/main": { name: "main", commit: { sha: "f".repeat(40) } },
+            [`/compare/${sha}...${"f".repeat(40)}`]: {
+              status: "ahead",
+              total_commits: 1,
+              files: [{ filename: "apps/web/src/app/page.tsx" }],
+            },
             ...ciAnswer(run("e2e", "failure"), run("required", "failure")),
             "/actions/workflows/restore-drill.yml/runs?branch=main&status=completed&per_page=1":
               {
@@ -307,6 +312,60 @@ describe("the pilot's automatic readiness checks", () => {
       summary:
         "Testene er ikke bestått for versjonen som er publisert: quality feilet.",
     });
+  });
+
+  it("pass deploy when all that main has after the published version is documentation", async () => {
+    const newest = "a".repeat(40);
+    const deployWith = async (compare: unknown) =>
+      byId(
+        await runPilotChecks(
+          deps({
+            fetch: fakeFetch({
+              ...healthy,
+              "/branches/main": { name: "main", commit: { sha: newest } },
+              [`/compare/${sha}...${newest}`]: compare,
+            }),
+          }),
+        ),
+      ).deploy!;
+    const ahead = (
+      ...files: { filename: string; previous_filename?: string }[]
+    ) => ({
+      status: "ahead",
+      total_commits: 2,
+      files,
+    });
+
+    expect(
+      await deployWith(
+        ahead(
+          { filename: "docs/implementation/quality-gates.md" },
+          { filename: "design/x.html" },
+        ),
+      ),
+    ).toMatchObject({
+      status: "passed",
+      summary:
+        "Produksjonen kjører den nyeste versjonen av main som endrer appen. Det som er nyere, er bare dokumentasjon.",
+    });
+    // Anything else newer, also a file moved out of the documentation, is
+    // not published yet.
+    for (const files of [
+      [{ filename: "docs/a.md" }, { filename: "apps/web/src/app/page.tsx" }],
+      [{ filename: "docs/page.md", previous_filename: "apps/web/src/x.ts" }],
+      [],
+    ]) {
+      expect((await deployWith(ahead(...files))).status).toBe("failed");
+    }
+    // Production on another line of history, or behind it, is not newest.
+    expect(
+      (
+        await deployWith({
+          ...ahead({ filename: "docs/a.md" }),
+          status: "diverged",
+        })
+      ).status,
+    ).toBe("failed");
   });
 
   it("pass protection only when main requires the verdict of everyone", async () => {
