@@ -14,6 +14,7 @@ import { readLoan } from "../loans/queries";
 import { blockUser } from "../social/commands";
 import { connectTestDatabase } from "../testing/database";
 import { loanTestKit } from "../testing/loans";
+import { serializeReviewWindows } from "../testing/reviews";
 import {
   publishDueLoanReviews,
   respondToLoanReview,
@@ -35,6 +36,8 @@ const db = connectTestDatabase();
 afterAll(() => db.destroy());
 
 const kit = loanTestKit(db);
+// Every test here opens a window and runs or races the publication job.
+serializeReviewWindows(db);
 const {
   run,
   tick,

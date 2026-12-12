@@ -25,6 +25,7 @@ import { subscribeToObject } from "../subscriptions/commands";
 import { connectTestDatabase } from "../testing/database";
 import { registerTestUser, testIdentity } from "../testing/identities";
 import { loanTestKit } from "../testing/loans";
+import { serializeReviewWindows } from "../testing/reviews";
 import type { AccountBindingSource } from "./bindings";
 import {
   accountDeletionSteps,
@@ -651,6 +652,7 @@ describe("removing the sign-in identity (PS-ADM-006)", () => {
 });
 
 describe("review rights (PS-ADM-005, PS-TRUST-003)", () => {
+  serializeReviewWindows(db);
   const communication = [{ dimension: "communication", score: 5 }];
   const review = (actor: UserActor, loanId: string, extra = {}) =>
     run(submitLoanReview, actor, {

@@ -14,6 +14,7 @@ import { submitLoanReview, respondToLoanReview } from "../reviews/commands";
 import { blockUser, removeFriend } from "../social/commands";
 import { connectTestDatabase } from "../testing/database";
 import { loanTestKit } from "../testing/loans";
+import { serializeReviewWindows } from "../testing/reviews";
 import { readTrustProfile } from "./queries";
 
 /**
@@ -26,6 +27,8 @@ const db = connectTestDatabase();
 afterAll(() => db.destroy());
 
 const kit = loanTestKit(db);
+// Every test here reviews a loan after its window opened.
+serializeReviewWindows(db);
 const { run, tick, user, published, ask, environmentOrigin, dated, friends } =
   kit;
 

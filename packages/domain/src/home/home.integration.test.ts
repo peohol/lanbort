@@ -25,6 +25,7 @@ import { sendFriendRequest } from "../social/commands";
 import { acquaint } from "../testing/acquaintance";
 import { connectTestDatabase } from "../testing/database";
 import { loanTestKit } from "../testing/loans";
+import { serializeReviewWindows } from "../testing/reviews";
 import { listEnvironmentAdministrationTasks, readHome } from "./queries";
 
 /**
@@ -103,6 +104,8 @@ describe("loan requests on Home", () => {
 });
 
 describe("loans on Home", () => {
+  // One test asks for reviews in a window another file's job could close.
+  serializeReviewWindows(db);
   it("shows a reserved loan's handover day to both parties only", async () => {
     const { owner, borrower, admin, loanId } = await reservedLoan(2, 4);
 

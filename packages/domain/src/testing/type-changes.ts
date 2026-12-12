@@ -1,8 +1,8 @@
 import type { Database } from "@lanbort/database";
-import { type Kysely, sql } from "kysely";
-import { afterEach, beforeEach } from "vitest";
+import type { Kysely } from "kysely";
 import { daysAfter } from "../environment/model";
 import { typeChangeDays } from "../environment/privacy";
+import { serializeTests } from "./serial";
 
 /**
  * Starts a proposal directly, without a command. Tests in other areas use it
@@ -40,47 +40,12 @@ export async function startTestVote(
   return id;
 }
 
-/** Generous: a waiting test sits behind at most a few other files' tests. */
-const typeChangeLockTimeout = 120_000;
-const typeChangeLock = sql`hashtextextended('test:type_changes', 0)`;
-
 /**
- * Runs each test in the current scope alone among the tests that use it.
  * Concluding is one job for every environment, so a test file that moves its
  * own clock days ahead and runs it decides other files' open proposals
  * mid-vote. Every test that leaves a proposal open or runs the job holds
- * this lock, a session lock on a connection of its own, from start to end.
+ * this lock (`serializeTests`).
  */
 export function serializeTypeChanges(db: Kysely<Database>) {
-  let release: (() => void) | undefined;
-  let held: Promise<void> | undefined;
-
-  beforeEach(async () => {
-    let acquired!: () => void;
-    const locked = new Promise<void>((resolve) => {
-      acquired = resolve;
-    });
-    const released = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    held = db.connection().execute(async (connection) => {
-      await sql`select pg_advisory_lock(${typeChangeLock})`.execute(connection);
-      acquired();
-      try {
-        await released;
-      } finally {
-        await sql`select pg_advisory_unlock(${typeChangeLock})`.execute(
-          connection,
-        );
-      }
-    });
-    await Promise.race([locked, held]);
-  }, typeChangeLockTimeout);
-
-  afterEach(async () => {
-    release?.();
-    await held;
-    release = undefined;
-    held = undefined;
-  });
+  serializeTests(db, "type_changes");
 }

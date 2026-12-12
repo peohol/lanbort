@@ -20,6 +20,10 @@ import {
  * the same for every page, so a new page only needs a line in `pages`.
  */
 
+// Each test only reads its page, so the tests run in parallel; every worker
+// builds a world of its own in `beforeAll`.
+test.describe.configure({ mode: "parallel" });
+
 const viewports = {
   phone: { width: 320, height: 640 },
   desktop: { width: 1280, height: 800 },
