@@ -794,12 +794,23 @@ button:disabled,
 }
 
 /* UX-A11Y-009: without a network, in words at the top of every page. */
-.network-status {
+.network-status,
+.app-updated {
   margin: 0;
   padding: var(--space-3) var(--space-4);
   font-weight: 700;
   background: var(--color-surface);
   border-bottom: 3px solid currentColor;
+}
+
+/* A newer version of the app is out: said calmly, with a way to get it. */
+.app-updated {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 400;
+  border-bottom-width: 1px;
 }
 
 /* App shell (UX-IA-001–003): the bar with the notifications and the

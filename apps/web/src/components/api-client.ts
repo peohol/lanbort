@@ -1,16 +1,41 @@
 import {
   type ApiErrorCode,
   apiErrorSchema,
+  appVersionHeader,
   idempotencyKeyHeader,
 } from "@lanbort/contracts";
+import { noteServerVersion } from "./app-updates";
 
 function nonJsonErrorCode(status: number): ApiErrorCode {
   if (status === 429) return "rate_limited";
   return status >= 500 ? "unavailable" : "internal_error";
 }
 
-/** Why a call failed: the API's own code, or no answer at all. */
-export type ApiFailureCode = ApiErrorCode | "network";
+/**
+ * Why a call failed: the API's own code, no answer at all, or an answer
+ * from another version of the app than the one this tab runs (`outdated`).
+ */
+export type ApiFailureCode = ApiErrorCode | "network" | "outdated";
+
+/**
+ * What an older tab's call can fail with when the API it was written for
+ * has since changed: a field the server no longer takes, a key it now
+ * requires, or an answer this code cannot read. From a server of another
+ * version, they mean the tab is out of date, not that the user did wrong.
+ */
+const outdatedFailures: ReadonlySet<ApiFailureCode> = new Set([
+  "invalid_input",
+  "idempotency_key_required",
+  "internal_error",
+]);
+
+/** Notes who answered, and tells whether it is another version (`app-updates`). */
+const fromOtherVersion = (response: Response) =>
+  noteServerVersion(response.headers.get(appVersionHeader));
+
+/** The failure as the user should hear it, given who answered. */
+const failure = (otherVersion: boolean, code: ApiErrorCode): ApiFailureCode =>
+  otherVersion && outdatedFailures.has(code) ? "outdated" : code;
 
 export type ApiResult<T> =
   { ok: true; data: T } | { ok: false; code: ApiFailureCode };
@@ -91,6 +116,7 @@ async function request<T>(
     return { ok: false, code: "network" };
   }
 
+  const otherVersion = fromOtherVersion(response);
   let text: string;
 
   try {
@@ -106,14 +132,17 @@ async function request<T>(
     json = text ? JSON.parse(text) : null;
   } catch {
     // Not our API's JSON, e.g. an error page from a proxy or the platform.
-    return { ok: false, code: nonJsonErrorCode(response.status) };
+    return {
+      ok: false,
+      code: failure(otherVersion, nonJsonErrorCode(response.status)),
+    };
   }
 
   if (response.ok) {
     return { ok: true, data: json as T };
   }
 
-  return { ok: false, code: failureCode(json) };
+  return { ok: false, code: failure(otherVersion, failureCode(json)) };
 }
 
 function failureCode(json: unknown): ApiErrorCode {
@@ -138,14 +167,19 @@ export async function postForFile(
       signal: AbortSignal.timeout(fileAnswerWithinMs),
     });
 
+    const otherVersion = fromOtherVersion(response);
+
     if (!response.ok) {
       const text = await response.text();
+      let code: ApiErrorCode;
 
       try {
-        return { ok: false, code: failureCode(JSON.parse(text)) };
+        code = failureCode(JSON.parse(text));
       } catch {
-        return { ok: false, code: nonJsonErrorCode(response.status) };
+        code = nonJsonErrorCode(response.status);
       }
+
+      return { ok: false, code: failure(otherVersion, code) };
     }
 
     const name =

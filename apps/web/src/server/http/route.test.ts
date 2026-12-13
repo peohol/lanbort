@@ -4,8 +4,10 @@ import {
   ConsumerRegistry,
   RateLimitedError,
 } from "@lanbort/domain";
+import { appVersionHeader } from "@lanbort/contracts";
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
+import { appVersion } from "../../app-version";
 import type { Runtime } from "../runtime";
 
 vi.mock("next/headers", () => ({
@@ -156,6 +158,19 @@ describe("route boundary: actors and errors", () => {
 
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("says which version of the app answered, also when it fails", async () => {
+    for (const handler of [
+      ok,
+      async () => {
+        throw new Error("boom");
+      },
+    ]) {
+      const response = await call(factory().public(handler));
+
+      expect(response.headers.get(appVersionHeader)).toBe(appVersion);
+    }
   });
 });
 

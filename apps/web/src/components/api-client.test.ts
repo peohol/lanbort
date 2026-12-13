@@ -1,12 +1,25 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getJson, postFile, postJson } from "./api-client";
+import { appVersionHeader } from "@lanbort/contracts";
+import { appVersion } from "@/app-version";
+import { getJson, postFile, postForFile, postJson } from "./api-client";
+import { isOutdated } from "./app-updates";
 
-function respond(body: string, status: number) {
+function respond(body: string, status: number, version?: string) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response(body, { status })),
+    vi.fn(
+      async () =>
+        new Response(body, {
+          status,
+          headers: version ? { [appVersionHeader]: version } : {},
+        }),
+    ),
   );
 }
+
+const unknownField = JSON.stringify({
+  error: { code: "invalid_input", fields: ["note"] },
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -78,6 +91,7 @@ describe("an answer that does not come", () => {
       vi.fn(async () => ({
         ok: true,
         status: 200,
+        headers: new Headers(),
         text: async () => {
           throw new TypeError("network error");
         },
@@ -113,5 +127,64 @@ describe("postFile", () => {
       body: file,
       signal: expect.any(AbortSignal),
     });
+  });
+});
+
+/**
+ * A tab opened before a release, talking to the server after it (#269):
+ * what the newer API refuses because it changed, is said as the app being
+ * updated, not as something the user filled in wrong.
+ */
+describe("a tab older than the server", () => {
+  it.each([
+    ["a field the server no longer takes", unknownField, 400],
+    [
+      "a key the server now requires",
+      JSON.stringify({ error: { code: "idempotency_key_required" } }),
+      400,
+    ],
+    [
+      "an error this code cannot read",
+      JSON.stringify({ error: { code: "some_new_code" } }),
+      409,
+    ],
+    ["a route that is gone", "<html>Not found</html>", 404],
+  ])("is told the app is updated for %s", async (_case, body, status) => {
+    respond(body, status, "ny1234");
+
+    expect(await postJson("/api/x", { note: "hei" })).toEqual({
+      ok: false,
+      code: "outdated",
+    });
+    expect(isOutdated()).toBe(true);
+  });
+
+  it("still hears what the newer server says about the thing itself", async () => {
+    respond(JSON.stringify({ error: { code: "conflict" } }), 409, "ny1234");
+
+    expect(await postJson("/api/x", {})).toEqual({
+      ok: false,
+      code: "conflict",
+    });
+  });
+
+  it("is told so for a file the server hands over too", async () => {
+    respond(unknownField, 400, "ny1234");
+
+    expect(await postForFile("/api/x", {})).toEqual({
+      ok: false,
+      code: "outdated",
+    });
+  });
+
+  it("is not suspected from the same version, or from an answer without one", async () => {
+    for (const version of [appVersion, undefined]) {
+      respond(unknownField, 400, version);
+
+      expect(await postJson("/api/x", {})).toEqual({
+        ok: false,
+        code: "invalid_input",
+      });
+    }
   });
 });

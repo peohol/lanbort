@@ -20,6 +20,12 @@ Route Handler (route.user / route.public / route.scheduler)
 4. **Hendelser** defineres med `defineEvent` og et strengt payload-skjema med bare nødvendige ID-er og koder, aldri navn, e-post eller fritekst. Asynkrone bivirkninger blir outbox-consumers som må tåle at samme melding leveres flere ganger, og legges i `outboxConsumers`, som både appen og driftskommandoene bruker. Hver hendelsestype klassifiseres for gjenoppretting (WP-72): en sletting eller begrensning får en replay i `restoreReplays`, alt annet står i `restoreLosses`, og `restore/classification.test.ts` feiler ellers.
 5. **Viktige mutasjoner** settes til `idempotency: "required"`. Klienten sender `Idempotency-Key` og gjenbruker nøkkelen ved nye forsøk.
 6. **Feil** til klienten er bare koder fra `@lanbort/contracts` (`apiErrorCodes`). Meldinger, verdier og interne detaljer sendes aldri.
+7. **Endringer som tåler versjonen som kjører.** En utrulling er ikke atomisk: migrasjonen kjøres før det nye bygget er ute, så den gamle koden svarer en stund mot det nye skjemaet, og faner som står åpne, bruker den gamle klientkoden mot det nye API-et til siden lastes på nytt. En inkompatibel endring deles derfor i trinn som hver for seg tåler versjonen før:
+   1. **Legg til**: ny kolonne, nytt felt eller ny rute ved siden av det gamle. Nye felt i en forespørsel er valgfrie, og databasen godtar rader fra den gamle koden (standardverdi eller trigger).
+   2. **Ta i bruk**: den nye koden skriver og leser det nye. Det gamle står og godtas fortsatt.
+   3. **Fjern det gamle** i en senere utrulling, når ingen kjørende versjon bruker det. Et felt som fjernes fra et skjema med `z.strictObject`, avvises fra da av hos eldre faner.
+
+   Hvert API-svar har appens versjon i `Lanbort-Version` (`appVersionHeader`, satt i `route.ts`). En fane med annen versjon viser en rolig beskjed om at Lånbort er oppdatert, med mulighet til å laste inn på nytt, og laster aldri inn på nytt av seg selv (`AppUpdated`). Avvises et kall fra den fordi API-et er endret (`invalid_input`, `idempotency_key_required` eller et svar den ikke kan lese), heter feilen `outdated` i klienten og sier det samme, i stedet for å be brukeren sjekke det som er fylt ut. Navigasjon til en annen side laster uansett den nye versjonen, fordi Next.js gjør en full innlasting når bygget er et annet. Nye feilkoder leses som `internal_error` av eldre faner.
 
 ## Objekter og bilder
 

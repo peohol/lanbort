@@ -17,9 +17,13 @@ const migrations = readdirSync(
   .filter(Boolean)
   .join(",");
 
+// The version of the app this build is (`src/app-version.ts`): the same
+// value in the server's and the browser's code.
+const appVersion = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  env: { LANBORT_MIGRATIONS: migrations },
+  env: { LANBORT_MIGRATIONS: migrations, LANBORT_APP_VERSION: appVersion },
   reactStrictMode: true,
   // The stable lanbort.vercel.app alias is deliberately usable as an
   // alternative entry point for ordinary app use. Platform-steward pages that

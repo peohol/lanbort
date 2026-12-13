@@ -40,3 +40,9 @@ export type ApiError = z.infer<typeof apiErrorSchema>;
 export const idempotencyKeyHeader = "Idempotency-Key";
 /** Set on responses that replay the stored result of an earlier request. */
 export const idempotentReplayHeader = "Idempotent-Replayed";
+/**
+ * Set on every API response: the version of the app the server runs. A
+ * browser tab whose own code is another version was opened before the app
+ * was updated, and says so instead of guessing at what went wrong.
+ */
+export const appVersionHeader = "Lanbort-Version";

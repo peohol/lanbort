@@ -1,0 +1,90 @@
+import { expect, type Page, test } from "@playwright/test";
+import { appVersionHeader } from "@lanbort/contracts";
+import { newEmail } from "./helpers";
+
+/**
+ * A tab opened before a release, talking to the server after it (#269,
+ * PS-NFR-006, UX-P22). The tab is this build; the server after the release
+ * is simulated by answering with another version.
+ */
+const notice = (page: Page) => page.locator(".app-updated");
+
+async function newerVersion(page: Page) {
+  const response = await page.request.get("/api/health");
+  const own = response.headers()[appVersionHeader.toLowerCase()];
+
+  expect(own).toBeTruthy();
+  return `${own}-ny`;
+}
+
+test("a field the newer API no longer takes is said as an update, and nothing filled in is lost", async ({
+  page,
+}) => {
+  const version = await newerVersion(page);
+  // The older tab still sends a field the newer API has dropped; the real
+  // server refuses it as it would, and answers as the newer version.
+  await page.route("**/api/auth/email-code", async (route) => {
+    const response = await route.fetch({
+      postData: { ...route.request().postDataJSON(), dropped: true },
+    });
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), [appVersionHeader]: version },
+    });
+  });
+
+  const email = newEmail();
+  await page.goto("/logg-inn");
+  await page.getByLabel("E-postadresse").fill(email);
+  await page.getByRole("button", { name: "Send kode" }).click();
+
+  await expect(
+    page.getByRole("alert").filter({ hasText: "oppdatert" }),
+  ).toHaveText(
+    "Lånbort er oppdatert siden du åpnet siden, så dette gikk ikke. Last inn siden på nytt, og prøv igjen.",
+  );
+  await expect(page.getByLabel("E-postadresse")).toHaveValue(email);
+  await expect(page.getByLabel("E-postadresse")).not.toHaveAttribute(
+    "aria-invalid",
+  );
+  await expect(notice(page)).toContainText("Lånbort er oppdatert.");
+
+  // Loading the page again gives the version the server runs.
+  await page.unrouteAll();
+  await notice(page).getByRole("button", { name: "Last inn på nytt" }).click();
+  await expect(page.getByLabel("E-postadresse")).toBeVisible();
+  await expect(notice(page)).toHaveCount(0);
+  await page.getByLabel("E-postadresse").fill(email);
+  await page.getByRole("button", { name: "Send kode" }).click();
+  await expect(page.getByLabel("Kode fra e-posten")).toBeFocused();
+});
+
+test("a tab that comes back after a while learns of an update before anything is sent", async ({
+  page,
+}) => {
+  const version = await newerVersion(page);
+  await page.clock.install();
+  await page.goto("/logg-inn");
+  await page.route("**/api/health", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), [appVersionHeader]: version },
+    });
+  });
+
+  // Coming back at once asks nothing; after a while away, it asks.
+  const comeBack = () =>
+    page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await comeBack();
+  await expect(notice(page)).toHaveCount(0);
+
+  await page.clock.fastForward("11:00");
+  await comeBack();
+  await expect(notice(page)).toContainText(
+    "Lånbort er oppdatert. Last inn siden på nytt når det passer",
+  );
+  await expect(page.locator("[aria-live=polite]")).toContainText(
+    "Lånbort er oppdatert.",
+  );
+});
