@@ -177,3 +177,77 @@ test("a message being written stays until it is sent, one sent without an answer
     anna.problems.filter((problem) => !/ERR_CONNECTION_RESET/.test(problem)),
   ).toEqual([]);
 });
+
+test("a kept edit of a thing still shows what someone else saved since, before saving over it", async ({
+  browser,
+}) => {
+  const anna = await person(browser, "Anna Berg");
+  const { objectId } = await (
+    await postCommand(anna.context.request, "/api/objects", {
+      title: "Stige",
+      categoryId: "verktoy",
+      description: "Aluminiumsstige, 4 meter.",
+      availability: [{ start: today(), end: null }],
+    })
+  ).json();
+  const page = anna.page;
+  await page.goto(`/ting/${objectId}/rediger`);
+  await page.getByLabel("Beskrivelse").fill("Aluminiumsstige, 3 meter.");
+
+  // Meanwhile, the same field is saved elsewhere.
+  const { version } = await (
+    await anna.context.request.get(`/api/objects/${objectId}`)
+  ).json();
+  const other = await anna.context.request.patch(`/api/objects/${objectId}`, {
+    data: { expectedVersion: version, description: "Teleskopstige." },
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+  });
+  expect(other.ok()).toBe(true);
+
+  // Shown again, the kept change is there, and saving it asks first.
+  await page.reload();
+  await expect(page.getByLabel("Beskrivelse")).toHaveValue(
+    "Aluminiumsstige, 3 meter.",
+  );
+  await page.getByRole("button", { name: "Videre" }).click();
+  await page.getByRole("button", { name: "Videre" }).click();
+  await page.getByRole("button", { name: "Lagre endringene" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Noen andre har lagret tingen" }),
+  ).toContainText("Teleskopstige.");
+  expect(
+    await (await anna.context.request.get(`/api/objects/${objectId}`)).json(),
+  ).toMatchObject({ description: "Teleskopstige." });
+});
+
+test("a thing's places stay as the user left them, also one they chose away", async ({
+  browser,
+}) => {
+  const anna = await person(browser, "Anna Berg");
+  const { environmentId } = await (
+    await postCommand(anna.context.request, "/api/environments", {
+      name: `Gården ${uniqueWord()}`,
+      type: "open",
+    })
+  ).json();
+  const page = anna.page;
+  await page.goto(`/ting/ny?miljo=${environmentId}`);
+  await page.getByLabel("Navn").fill("Sag");
+  await page.getByLabel("Kategori").selectOption({ label: "Verktøy" });
+  await page.getByLabel("Beskrivelse").fill("Fintannet håndsag.");
+  await page.getByRole("button", { name: "Videre" }).click();
+  await page.getByRole("button", { name: "Videre" }).click();
+  const place = page.getByRole("checkbox", { name: /Gården/ });
+  await expect(place).toBeChecked();
+  await place.uncheck();
+
+  await page.reload();
+  await expect(
+    page.getByRole("checkbox", { name: /Gården/ }),
+  ).not.toBeChecked();
+  await expect(page.getByLabel("Navn")).toHaveCount(0);
+  await page.getByRole("button", { name: "Videre" }).click();
+  await expect(
+    page.getByRole("button", { name: "Lagre uten å publisere" }),
+  ).toBeVisible();
+});

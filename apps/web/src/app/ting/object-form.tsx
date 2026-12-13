@@ -250,7 +250,20 @@ export function ObjectForm(props: ObjectFormProps) {
 
   // What was kept is put back once, on what holds now.
   useRestoredDraft(kept, (stored) => {
-    const start = editing ? draftOf(editing) : newDraft(today);
+    // Kept changes to an older version stay on that version, so saving
+    // them shows what someone else saved since first (PS-OBJ-013).
+    const keptOn =
+      editing &&
+      typeof stored.version === "number" &&
+      stored.version !== editing.version
+        ? {
+            draft: withChanges(draftOf(editing), stored.base),
+            version: stored.version,
+          }
+        : null;
+    if (keptOn) setBase(keptOn);
+    const start =
+      keptOn?.draft ?? (editing ? draftOf(editing) : newDraft(today));
     const back = withChanges(start, stored.changes);
     const backMode = modeOf(back.availability);
     setDraft(back);
@@ -266,14 +279,9 @@ export function ObjectForm(props: ObjectFormProps) {
     if (props.mode === "create") {
       const mine = new Set(props.environments.map(({ id }) => id));
       const chosen: unknown = stored.published;
+      // As the user left it: one they chose away stays away.
       if (Array.isArray(chosen)) {
-        // Where the user started this time stays chosen too.
-        setPublished((current) => [
-          ...new Set([
-            ...current,
-            ...chosen.filter((id): id is string => mine.has(id)),
-          ]),
-        ]);
+        setPublished(chosen.filter((id): id is string => mine.has(id)));
       }
       setFriends(stored.friends === true);
     }
@@ -299,6 +307,7 @@ export function ObjectForm(props: ObjectFormProps) {
     if (settled.current || createdId) return;
     const chosen = images.filter((image) => image.kind === "new").length;
     const changes = changesOf(base?.draft ?? newDraft(today), draft);
+    const changed = Object.keys(changes).length > 0;
     const crops = Object.fromEntries(
       images.flatMap((image) =>
         image.kind === "saved" && cropChanged(image)
@@ -307,7 +316,10 @@ export function ObjectForm(props: ObjectFormProps) {
       ),
     );
     kept.update({
-      changes: Object.keys(changes).length > 0 ? changes : undefined,
+      changes: changed ? changes : undefined,
+      // What the changes were made on, when editing.
+      base: changed && base ? base.draft : undefined,
+      version: changed && base ? base.version : undefined,
       at: at > 0 ? at : undefined,
       published: sameValue(published, startPublished.current)
         ? undefined
