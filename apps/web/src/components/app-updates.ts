@@ -13,10 +13,12 @@ const listeners = new Set<() => void>();
 /**
  * Notes the version an answer came from, and tells whether it is another
  * than this tab's. An answer without one (not from Lånbort's API, such as
- * a platform's error page) says nothing either way.
+ * the platform's page for a route that is gone) changes nothing, and is
+ * taken as from another version once the tab knows it is out of date.
  */
 export function noteServerVersion(version: string | null): boolean {
-  if (version === null || version === appVersion) return false;
+  if (version === null) return outdated;
+  if (version === appVersion) return false;
 
   if (!outdated) {
     outdated = true;

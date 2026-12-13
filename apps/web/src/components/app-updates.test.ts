@@ -28,6 +28,13 @@ describe("app updates", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
+  it("take an answer without a version as from another once the tab is out of date", () => {
+    expect(updates.noteServerVersion(null)).toBe(false);
+    updates.noteServerVersion("ny1234");
+
+    expect(updates.noteServerVersion(null)).toBe(true);
+  });
+
   it("are no longer told to a page that is gone", () => {
     const listener = vi.fn();
     updates.subscribeToUpdates(listener)();

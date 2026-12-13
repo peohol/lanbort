@@ -1,8 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appVersionHeader } from "@lanbort/contracts";
 import { appVersion } from "@/app-version";
-import { getJson, postFile, postForFile, postJson } from "./api-client";
-import { isOutdated } from "./app-updates";
+import { getJson, postFile, postJson } from "./api-client";
 
 function respond(body: string, status: number, version?: string) {
   vi.stubGlobal(
@@ -133,9 +132,19 @@ describe("postFile", () => {
 /**
  * A tab opened before a release, talking to the server after it (#269):
  * what the newer API refuses because it changed, is said as the app being
- * updated, not as something the user filled in wrong.
+ * updated, not as something the user filled in wrong. Each test starts as
+ * a freshly loaded tab, since what it has learned lasts as long as it.
  */
 describe("a tab older than the server", () => {
+  let tab: typeof import("./api-client");
+  let updates: typeof import("./app-updates");
+
+  beforeEach(async () => {
+    vi.resetModules();
+    tab = await import("./api-client");
+    updates = await import("./app-updates");
+  });
+
   it.each([
     ["a field the server no longer takes", unknownField, 400],
     [
@@ -148,21 +157,37 @@ describe("a tab older than the server", () => {
       JSON.stringify({ error: { code: "some_new_code" } }),
       409,
     ],
-    ["a route that is gone", "<html>Not found</html>", 404],
   ])("is told the app is updated for %s", async (_case, body, status) => {
     respond(body, status, "ny1234");
 
-    expect(await postJson("/api/x", { note: "hei" })).toEqual({
+    expect(await tab.postJson("/api/x", { note: "hei" })).toEqual({
       ok: false,
       code: "outdated",
     });
-    expect(isOutdated()).toBe(true);
+    expect(updates.isOutdated()).toBe(true);
+  });
+
+  it("is told so for a route that is gone, once it knows it is out of date", async () => {
+    // The platform's page for a missing route has no version on it.
+    respond("<html>Not found</html>", 404);
+    expect(await tab.postJson("/api/x", {})).toEqual({
+      ok: false,
+      code: "internal_error",
+    });
+
+    respond("{}", 200, "ny1234");
+    await tab.getJson("/api/health");
+    respond("<html>Not found</html>", 404);
+    expect(await tab.postJson("/api/x", {})).toEqual({
+      ok: false,
+      code: "outdated",
+    });
   });
 
   it("still hears what the newer server says about the thing itself", async () => {
     respond(JSON.stringify({ error: { code: "conflict" } }), 409, "ny1234");
 
-    expect(await postJson("/api/x", {})).toEqual({
+    expect(await tab.postJson("/api/x", {})).toEqual({
       ok: false,
       code: "conflict",
     });
@@ -171,7 +196,7 @@ describe("a tab older than the server", () => {
   it("is told so for a file the server hands over too", async () => {
     respond(unknownField, 400, "ny1234");
 
-    expect(await postForFile("/api/x", {})).toEqual({
+    expect(await tab.postForFile("/api/x", {})).toEqual({
       ok: false,
       code: "outdated",
     });
@@ -181,10 +206,11 @@ describe("a tab older than the server", () => {
     for (const version of [appVersion, undefined]) {
       respond(unknownField, 400, version);
 
-      expect(await postJson("/api/x", {})).toEqual({
+      expect(await tab.postJson("/api/x", {})).toEqual({
         ok: false,
         code: "invalid_input",
       });
     }
+    expect(updates.isOutdated()).toBe(false);
   });
 });

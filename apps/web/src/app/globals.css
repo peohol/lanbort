@@ -794,22 +794,28 @@ button:disabled,
 }
 
 /* What stands above the app while it lasts (being offline, a newer
-   version): it stays in view at the top, and the app's bar, with the
-   page's first row, stays under it (`--above-bar`, measured by
-   `StickyBars`). In a page held in the screen's frame, it simply takes its
-   place above the app. */
-.app-notices {
-  position: sticky;
-  top: 0;
-  z-index: 7;
+   version). Where the app's bar stays in view (`data-bar="pinned"`, which
+   `StickyBars` sets only when the bar and this together fit in a quarter
+   of the screen, UX-A11Y-007), this stays at the top too, and the bar,
+   the page's first row and the areas at the side stay under it
+   (`--above-bar`). Otherwise it scrolls away with the page. In a page
+   held in the screen's frame, it simply takes its place above the app. */
+:root {
+  --above-bar: 0px;
 }
 
-:root {
+:root[data-bar="pinned"] {
   --above-bar: var(--notices-covers, 0px);
 }
 
 :root[data-frame] {
   --above-bar: 0px;
+}
+
+:root[data-bar="pinned"] .app-notices {
+  position: sticky;
+  top: 0;
+  z-index: 7;
 }
 
 /* UX-A11Y-009: without a network, in words at the top of every page. */
@@ -1297,10 +1303,10 @@ button:disabled,
 
   .main-navigation {
     grid-area: navigation;
-    top: var(--gutter);
+    top: calc(var(--above-bar) + var(--gutter));
     bottom: auto;
     align-self: start;
-    max-height: calc(100dvh - var(--gutter));
+    max-height: calc(100dvh - var(--above-bar) - var(--gutter));
     overflow-y: auto;
     border-top: 0;
     /* Beside the page here, not over it. */
