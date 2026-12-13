@@ -1,4 +1,4 @@
-Følg alltid instruksene i rotens `CLAUDE.md`. Blokken under vedlikeholdes av Next.js.
+Følg alltid instruksene i rotens `AGENTS.md`. Blokken under vedlikeholdes av Next.js.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
