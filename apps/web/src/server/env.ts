@@ -78,13 +78,6 @@ export const platformStewardsEnabled = () =>
 export const pilotEnabled = () => process.env.PILOT_ENABLED === "true";
 
 /**
- * The version of the app this server runs, as the pilot records it with
- * each result: the deployment's commit, shortened, or `lokal`.
- */
-export const appVersion = () =>
-  process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || "lokal";
-
-/**
  * Who may invite people without an account to Lånbort (PS-USR-015), from
  * PILOT_INVITERS. Anything that is not a user id is left out.
  */

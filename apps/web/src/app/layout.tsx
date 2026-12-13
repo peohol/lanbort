@@ -5,6 +5,7 @@ import { noAttention } from "@lanbort/contracts";
 import { readAttention } from "@lanbort/domain";
 import { Announcer } from "@/components/announcer";
 import { AppShell } from "@/components/app-shell";
+import { AppUpdated } from "@/components/app-updated";
 import { ForgetEncryptedChat } from "@/chat/forget-encrypted-chat";
 import { AttentionProvider } from "@/components/attention";
 import { NavigationProgress } from "@/components/navigation-progress";
@@ -56,7 +57,10 @@ export default async function RootLayout({
       <body>
         <DraftAccount userId={signedIn ? account.userId : null}>
           <NavigationProgress />
-          <NetworkStatus />
+          <div className="app-notices">
+            <NetworkStatus />
+            <AppUpdated />
+          </div>
           {signedIn ? (
             <AttentionProvider initial={attention ?? noAttention}>
               <ForgetEncryptedChat userId={account.userId} />

@@ -1,5 +1,5 @@
 import { recordPilotRun } from "@lanbort/domain";
-import { appVersion } from "@/server/env";
+import { appVersion } from "@/app-version";
 import { pilotOnly } from "@/server/http/feature-gate";
 import { userCommandRoute } from "@/server/http/command-route";
 
@@ -8,5 +8,5 @@ import { userCommandRoute } from "@/server/http/command-route";
  * serves it, never one the browser names.
  */
 export const POST = pilotOnly(
-  userCommandRoute(recordPilotRun, () => ({ appVersion: appVersion() })),
+  userCommandRoute(recordPilotRun, () => ({ appVersion })),
 );

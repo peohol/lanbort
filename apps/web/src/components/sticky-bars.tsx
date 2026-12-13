@@ -8,6 +8,7 @@ import { useEffect } from "react";
  * leaves room for them (globals.css).
  */
 const bars = [
+  [".app-notices", "--notices-covers", "offsetHeight"],
   [".app-header", "--header-covers", "offsetHeight"],
   [".main-navigation", "--nav-covers", "offsetHeight"],
   [".header-actions", "--actions-covers", "offsetWidth"],
@@ -37,8 +38,9 @@ const pinnedShare = 1 / 4;
  * own content needs (`--row-height`), so a title that wraps with larger
  * text stays inside the bar instead of lying over the page. The content is
  * measured rather than the row, which is at least as tall as the bar. A
- * bar that then fits in its share of the screen is pinned: it stays, with
- * the row, while the page scrolls under it.
+ * bar that then fits in its share of the screen, together with what stands
+ * above the app (`.app-notices`), is pinned: it stays, with the row and
+ * what stands above it, while the page scrolls under it.
  */
 function fitBarsToRows() {
   const root = document.documentElement;
@@ -60,8 +62,15 @@ function fitBarsToRows() {
     const height = row ? range.getBoundingClientRect().height : 0;
     setRowHeight(holder, height);
 
+    // What stands above the app stays with the app's bar, so both count.
+    const above =
+      holder === root
+        ? (document.querySelector<HTMLElement>(".app-notices")?.offsetHeight ??
+          0)
+        : 0;
     const size = holder.querySelector<HTMLElement>(bar)?.offsetHeight;
-    const pinned = size !== undefined && size <= innerHeight * pinnedShare;
+    const pinned =
+      size !== undefined && size + above <= innerHeight * pinnedShare;
     // A bar that scrolls away has no need to hold the row.
     if (!pinned) setRowHeight(holder, 0);
     if (pinned !== (holder.dataset.bar === "pinned")) {

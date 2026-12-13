@@ -793,13 +793,49 @@ button:disabled,
   white-space: nowrap;
 }
 
+/* What stands above the app while it lasts (being offline, a newer
+   version). Where the app's bar stays in view (`data-bar="pinned"`, which
+   `StickyBars` sets only when the bar and this together fit in a quarter
+   of the screen, UX-A11Y-007), this stays at the top too, and the bar,
+   the page's first row and the areas at the side stay under it
+   (`--above-bar`). Otherwise it scrolls away with the page. In a page
+   held in the screen's frame, it simply takes its place above the app. */
+:root {
+  --above-bar: 0px;
+}
+
+:root[data-bar="pinned"] {
+  --above-bar: var(--notices-covers, 0px);
+}
+
+:root[data-frame] {
+  --above-bar: 0px;
+}
+
+:root[data-bar="pinned"] .app-notices {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+}
+
 /* UX-A11Y-009: without a network, in words at the top of every page. */
-.network-status {
+.network-status,
+.app-updated {
   margin: 0;
   padding: var(--space-3) var(--space-4);
   font-weight: 700;
   background: var(--color-surface);
   border-bottom: 3px solid currentColor;
+}
+
+/* A newer version of the app is out: said calmly, with a way to get it. */
+.app-updated {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 400;
+  border-bottom-width: 1px;
 }
 
 /* App shell (UX-IA-001–003): the bar with the notifications and the
@@ -932,7 +968,9 @@ button:disabled,
 }
 
 :root[data-bar="pinned"] {
-  scroll-padding-top: calc(var(--header-covers, var(--header-height)) + 0.5rem);
+  scroll-padding-top: calc(
+    var(--above-bar) + var(--header-covers, var(--header-height)) + 0.5rem
+  );
 }
 
 /* A bar that stays while the page scrolls shows its edge, and lets what
@@ -1265,10 +1303,10 @@ button:disabled,
 
   .main-navigation {
     grid-area: navigation;
-    top: var(--gutter);
+    top: calc(var(--above-bar) + var(--gutter));
     bottom: auto;
     align-self: start;
-    max-height: calc(100dvh - var(--gutter));
+    max-height: calc(100dvh - var(--above-bar) - var(--gutter));
     overflow-y: auto;
     border-top: 0;
     /* Beside the page here, not over it. */
@@ -1699,6 +1737,17 @@ button:disabled,
   > :is(.place-bar, h1):first-child {
   position: fixed;
   top: 0;
+}
+
+/* The app's bar and first row stay under what stands above the app. */
+:root[data-bar="pinned"] .app-header,
+:root[data-bar="pinned"] .app-content > main:first-child > h1:first-child,
+:root[data-bar="pinned"]
+  .app-content
+  > main:first-child
+  > .page-header:first-child
+  > :is(.place-bar, h1):first-child {
+  top: var(--above-bar);
 }
 
 /* Konto and Varsler as layers (UX-IA-002, UX-IA-020, `Layer`): on a phone

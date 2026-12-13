@@ -19,6 +19,8 @@ const messages: ErrorMessages = {
     "Noe endret seg mens du så på siden. Siden viser nå det som gjelder; se over og prøv igjen om det fortsatt passer.",
   network:
     "Fikk ikke svar fra Lånbort, så vi vet ikke om det kom fram. Det du har fylt ut er beholdt. Prøv igjen; det blir ikke gjort to ganger.",
+  outdated:
+    "Lånbort er oppdatert siden du åpnet siden, så dette gikk ikke. Last inn siden på nytt, og prøv igjen.",
   idempotency_key_reused:
     "Det du sendte før forbindelsen brøt, kom fram slik det var da. Sjekk at det ble som du ville før du sender igjen.",
   registration_required: "Fullfør registreringen før du fortsetter.",

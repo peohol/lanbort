@@ -9,9 +9,11 @@ import {
   type UserActor,
   resolveUserActor,
 } from "@lanbort/domain";
+import { appVersionHeader } from "@lanbort/contracts";
 import { errorTypeOf, writeLog } from "@lanbort/observability";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
+import { appVersion } from "../../app-version";
 import { runtime as defaultRuntime, type Runtime } from "../runtime";
 import { clientAddress } from "./client-address";
 import { errorResponse, toErrorResponse } from "./errors";
@@ -29,7 +31,8 @@ import { withCodeLimits } from "./limited-auth";
  * Resource authorization still happens in the domain policies that the
  * handler's commands and queries run; the wrapper only establishes the actor.
  * State-changing requests must come from the app's own origin (CSRF), and
- * every response is `no-store` and logged without personal data.
+ * every response is `no-store`, says which version of the app answered and
+ * is logged without personal data.
  */
 export type Access = "public" | "user" | "scheduler";
 
@@ -165,6 +168,7 @@ export function createRouteFactory(runtime: Runtime) {
 
     response.headers.set("cache-control", "no-store");
     response.headers.set("x-request-id", requestId);
+    response.headers.set(appVersionHeader, appVersion);
     writeLog("info", "http.request_completed", {
       requestId,
       route: request.nextUrl.pathname,
