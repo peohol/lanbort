@@ -96,6 +96,8 @@ export function ReportForm({
             ? "Send rapporten til administratorene"
             : "Send rapporten til Lånbort"
         }
+        // The same report whoever gets it: what is written stays.
+        draft={`rapport:${Object.values(target).join(":")}`}
       >
         {children}
       </CommandForm>

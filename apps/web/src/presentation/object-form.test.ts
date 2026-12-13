@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   changedFields,
+  changesOf,
   contentOf,
   draftOf,
   editOf,
@@ -8,6 +9,7 @@ import {
   newDraft,
   type ObjectDraft,
   overlappingPeriods,
+  withChanges,
   publishLabel,
   publishOutcome,
   rebaseDraft,
@@ -123,5 +125,47 @@ describe("publishing a new thing", () => {
     ).toMatch(
       /^Når du publiserer, kan medlemmer i Lia og Furu og vennene dine finne Stige og be om å låne den\./,
     );
+  });
+});
+
+describe("a kept draft of a thing", () => {
+  const saved: ObjectDraft = {
+    title: "Stige",
+    categoryId: "verktoy",
+    description: "Fire meter",
+    loanTerms: "",
+    availability: [{ start: "2026-12-01", end: "" }],
+  };
+
+  it("keeps only the fields the user changed", () => {
+    expect(
+      changesOf(saved, { ...saved, title: "Stige ", description: "Tre meter" }),
+    ).toEqual({ description: "Tre meter" });
+  });
+
+  it("puts the user's changes on what holds now, not on what was", () => {
+    const now = { ...saved, title: "Aluminiumsstige", loanTerms: "Vask den" };
+    const changes = changesOf(saved, { ...saved, description: "Tre meter" });
+
+    expect(withChanges(now, changes)).toEqual({
+      ...now,
+      description: "Tre meter",
+    });
+  });
+
+  it("leaves out what is not a field of the right kind", () => {
+    expect(
+      withChanges(saved, {
+        title: 3,
+        description: "Ny",
+        availability: [{ start: "2026-12-24" }],
+        other: "x",
+      }),
+    ).toEqual({ ...saved, description: "Ny" });
+    expect(withChanges(saved, undefined)).toEqual(saved);
+    expect(
+      withChanges(saved, { availability: [{ start: "2026-12-24", end: "" }] })
+        .availability,
+    ).toEqual([{ start: "2026-12-24", end: "" }]);
   });
 });

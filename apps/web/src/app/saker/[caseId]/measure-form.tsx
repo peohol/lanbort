@@ -6,6 +6,7 @@ import { BusyButton } from "@/components/busy-button";
 import { ErrorText, fieldErrorProps } from "@/components/error-text";
 import { Field } from "@/components/field";
 import { useCommand } from "@/components/use-command";
+import { useDraft, useDraftState } from "@/components/use-draft";
 import { measureEffects, measureLabels } from "@/presentation/cases";
 import styles from "../cases.module.css";
 
@@ -43,11 +44,13 @@ function MeasureFormRound({
   const id = useId();
   const errorId = `${id}-feil`;
   const [measure, setMeasure] = useState<ModerationMeasureKind | null>(null);
-  const [reason, setReason] = useState("");
+  const draft = useDraft(`tiltak:${caseId}`);
+  const [reason, setReason] = useDraftState(draft, "reason", "");
   const [dimension, setDimension] = useState("");
   const command = useCommand({
     path: `/api/cases/${caseId}/measures`,
     done: "Tiltaket er gjennomført",
+    draft,
   });
   const where = environment ? ` i ${environment}` : "";
 

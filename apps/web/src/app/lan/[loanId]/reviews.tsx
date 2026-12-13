@@ -123,6 +123,7 @@ export function Reviews({ reviews }: { reviews: LoanReviews }) {
                 fixed={{ loanId }}
                 submitLabel="Send tilsvaret"
                 secondary
+                draft={`tilsvar:${loanId}`}
               >
                 <Field id="tilsvar" label="Tilsvar" help={respondHelp}>
                   <textarea

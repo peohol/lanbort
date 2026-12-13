@@ -1,11 +1,12 @@
 "use client";
 
-import type {
-  ObjectCategory,
-  ObjectImageAdded,
-  ObjectImageCrop,
-  ObjectVersion,
-  OwnObject,
+import {
+  type ObjectCategory,
+  type ObjectImageAdded,
+  type ObjectImageCrop,
+  objectImageCropSchema,
+  type ObjectVersion,
+  type OwnObject,
 } from "@lanbort/contracts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,15 +21,22 @@ import {
 } from "@/components/api-client";
 import { BusyButton } from "@/components/busy-button";
 import { announceDataChanged } from "@/components/data-changed";
-import { type ErrorMessages, errorMessage } from "@/components/error-messages";
+import {
+  draftKeptMessages,
+  type ErrorMessages,
+  errorMessage,
+} from "@/components/error-messages";
 import { ErrorText } from "@/components/error-text";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
+import { sameValue } from "@/components/drafts";
+import { useDraft, useRestoredDraft } from "@/components/use-draft";
 import { type AreaId, thingsHref } from "@/navigation/areas";
 import { objectHref } from "@/navigation/routes";
 import {
   type AvailabilityMode,
   changedFields,
+  changesOf,
   changedTermsNotice,
   contentOf,
   type DraftInterval,
@@ -45,6 +53,7 @@ import {
   publishLabel,
   publishOutcome,
   rebaseDraft,
+  withChanges,
 } from "@/presentation/object-form";
 import { cropChanged, ownImageHref } from "@/presentation/object-images";
 import {
@@ -118,7 +127,10 @@ const keepsKey: ReadonlySet<ApiFailureCode> = new Set([
   "idempotency_key_reused",
 ]);
 
-function useSteps() {
+function useSteps(
+  /** Hears each step's key as it is set, and when it is let go. */
+  onKey: (step: string, key: string | undefined) => void = () => {},
+) {
   const keys = useRef(new Map<string, string>());
   const done = useRef(new Map<string, unknown>());
 
@@ -133,12 +145,20 @@ function useSteps() {
 
       const key = keys.current.get(step) ?? crypto.randomUUID();
       keys.current.set(step, key);
+      onKey(step, key);
       const result = await send(key);
 
       if (result.ok) done.current.set(step, result.data);
-      if (result.ok || !keepsKey.has(result.code)) keys.current.delete(step);
+      if (result.ok || !keepsKey.has(result.code)) {
+        keys.current.delete(step);
+        onKey(step, undefined);
+      }
 
       return result;
+    },
+    /** A step sent before with no answer, kept since: sent with its key. */
+    resume(step: string, key: string) {
+      if (!done.current.has(step)) keys.current.set(step, key);
     },
     /** The step may be sent again, as a new command. */
     forget(step: string) {
@@ -163,14 +183,24 @@ const questions: Record<FormStep, { create: string; edit: string }> = {
  * it, and a review before anything is saved, where each group leads back
  * to its step. Editing leaves where it is shown to the thing's page, and a
  * thing others co-own finds out if someone saved in the meantime and shows
- * what they saved before the user decides (PS-OBJ-013).
+ * what they saved before the user decides (PS-OBJ-013). What the user
+ * fills in is kept until it is saved or discarded (`useDraft`), on top of
+ * what holds when the form is shown again; photos not yet uploaded cannot
+ * be kept, and the form says so.
  */
 export function ObjectForm(props: ObjectFormProps) {
   const { categories, today, from } = props;
   const editing = props.mode === "edit" ? props.object : null;
   const order = formSteps[props.mode];
   const router = useRouter();
-  const steps = useSteps();
+  const kept = useDraft(editing ? `ting:${editing.id}` : "ny-ting");
+  // Registered, saved or discarded: nothing more is kept.
+  const settled = useRef(false);
+  const steps = useSteps((step, key) => {
+    if (step === "create" && !settled.current) {
+      kept.update({ createKey: key });
+    }
+  });
   const [base, setBase] = useState<Base | null>(
     editing && { draft: draftOf(editing), version: editing.version },
   );
@@ -194,6 +224,7 @@ export function ObjectForm(props: ObjectFormProps) {
       ? [props.preselected!]
       : [],
   );
+  const startPublished = useRef(published);
   const [friends, setFriends] = useState(false);
   const [at, setAt] = useState(0);
   const [pending, setPending] = useState(false);
@@ -201,6 +232,8 @@ export function ObjectForm(props: ObjectFormProps) {
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [newer, setNewer] = useState<OwnObject | null>(null);
+  // Photos chosen before the page was shown again, which were not kept.
+  const [lostImages, setLostImages] = useState(0);
   const titleField = useRef<HTMLInputElement>(null);
   const discard = useRef<HTMLDialogElement>(null);
   const shownStep = useRef(at);
@@ -214,6 +247,102 @@ export function ObjectForm(props: ObjectFormProps) {
   const dirty = editing
     ? changed.length > 0 || imagesChanged
     : changedFields(newDraft(today), draft).length > 0 || images.length > 0;
+
+  // What was kept is put back once, on what holds now.
+  useRestoredDraft(kept, (stored) => {
+    const start = editing ? draftOf(editing) : newDraft(today);
+    const back = withChanges(start, stored.changes);
+    const backMode = modeOf(back.availability);
+    setDraft(back);
+    setMode(backMode);
+    if (backMode === "periods") setPeriods(back.availability);
+    if (typeof stored.at === "number") {
+      setAt(Math.max(0, Math.min(stored.at, order.length - 1)));
+    }
+    if (typeof stored.lostImages === "number") setLostImages(stored.lostImages);
+    if (typeof stored.createKey === "string") {
+      steps.resume("create", stored.createKey);
+    }
+    if (props.mode === "create") {
+      const mine = new Set(props.environments.map(({ id }) => id));
+      const chosen: unknown = stored.published;
+      if (Array.isArray(chosen)) {
+        // Where the user started this time stays chosen too.
+        setPublished((current) => [
+          ...new Set([
+            ...current,
+            ...chosen.filter((id): id is string => mine.has(id)),
+          ]),
+        ]);
+      }
+      setFriends(stored.friends === true);
+    }
+    if (editing) {
+      const removedIds = Array.isArray(stored.removed)
+        ? stored.removed.filter((id): id is string => typeof id === "string")
+        : [];
+      const crops = (stored.crops ?? {}) as Record<string, unknown>;
+      setRemoved(removedIds);
+      setImages(
+        savedImages(editing)
+          .filter(({ id }) => !removedIds.includes(id))
+          .map((image) => {
+            const crop = objectImageCropSchema.safeParse(crops[image.id]);
+            return crop.success ? { ...image, crop: crop.data } : image;
+          }),
+      );
+    }
+  });
+
+  // What the user changes is kept as they go, but not what holds already.
+  useEffect(() => {
+    if (settled.current || createdId) return;
+    const chosen = images.filter((image) => image.kind === "new").length;
+    const changes = changesOf(base?.draft ?? newDraft(today), draft);
+    const crops = Object.fromEntries(
+      images.flatMap((image) =>
+        image.kind === "saved" && cropChanged(image)
+          ? [[image.id, image.crop]]
+          : [],
+      ),
+    );
+    kept.update({
+      changes: Object.keys(changes).length > 0 ? changes : undefined,
+      at: at > 0 ? at : undefined,
+      published: sameValue(published, startPublished.current)
+        ? undefined
+        : published,
+      friends: friends || undefined,
+      removed: removed.length > 0 ? removed : undefined,
+      crops: Object.keys(crops).length > 0 ? crops : undefined,
+      lostImages: chosen + lostImages || undefined,
+    });
+  }, [
+    kept,
+    base,
+    draft,
+    at,
+    published,
+    friends,
+    removed,
+    images,
+    lostImages,
+    createdId,
+    today,
+    props,
+  ]);
+
+  // Photos not uploaded yet cannot be kept: reloading or closing the tab
+  // asks first while there are any (UX-P08: only then).
+  const unkeptImages = images.some((image) => image.kind === "new");
+  useEffect(() => {
+    if (!unkeptImages) return;
+    const ask = (event: BeforeUnloadEvent) => {
+      if (!settled.current) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [unkeptImages]);
 
   // A new step is announced by moving focus to its heading.
   useEffect(() => {
@@ -384,6 +513,9 @@ export function ObjectForm(props: ObjectFormProps) {
     if (!created.ok) return fail(created.code);
     const { objectId } = created.data;
     setCreatedId(objectId);
+    // It is registered: what is left is done from the thing's page, and
+    // the form is never sent again as a new thing.
+    kept.clear();
 
     const saved = await saveImages(objectId);
     if (!saved.ok) return fail(saved.code);
@@ -494,6 +626,8 @@ export function ObjectForm(props: ObjectFormProps) {
     setPending(false);
 
     if (objectId) {
+      settled.current = true;
+      kept.clear();
       announce(
         `Ferdig: ${editing ? "Endringene er lagret" : "Tingen er registrert"}`,
       );
@@ -591,6 +725,16 @@ export function ObjectForm(props: ObjectFormProps) {
     </div>
   );
 
+  const lostNotice = lostImages > 0 && (
+    <p className="waiting" role="status">
+      {lostImages === 1
+        ? "Bildet du hadde valgt, ble ikke tatt vare på. Velg det"
+        : `De ${lostImages} bildene du hadde valgt, ble ikke tatt vare på. Velg dem`}{" "}
+      på nytt under «{formStepNames.about}». Resten av det du fylte ut, står der
+      det sto.
+    </p>
+  );
+
   const discardDialog = (
     <dialog ref={discard} className="dialog" aria-labelledby="forkast-tittel">
       <h2 id="forkast-tittel">
@@ -613,6 +757,8 @@ export function ObjectForm(props: ObjectFormProps) {
           onClick={() => {
             discard.current?.close();
             dirtyRef.current = false;
+            settled.current = true;
+            kept.clear();
             router.push(leaveTo.current ?? from.href);
           }}
         >
@@ -628,6 +774,7 @@ export function ObjectForm(props: ObjectFormProps) {
         {header}
         <div className={styles.form}>
           {progress}
+          {lostNotice}
           <ReviewGroup
             heading={formStepNames.about}
             onChange={() => go(stepOf("about"))}
@@ -761,7 +908,10 @@ export function ObjectForm(props: ObjectFormProps) {
             {failure &&
               (createdId
                 ? `Tingen er registrert, men ikke alt ble fullført. ${errorMessage(failure)}`
-                : errorMessage(failure, editing ? {} : createMessages))}
+                : errorMessage(failure, {
+                    ...(kept.kept ? draftKeptMessages : {}),
+                    ...(editing ? {} : createMessages),
+                  }))}
           </ErrorText>
           {discardDialog}
         </div>
@@ -774,6 +924,7 @@ export function ObjectForm(props: ObjectFormProps) {
       {header}
       <div className={styles.form}>
         {progress}
+        {lostNotice}
         <form onSubmit={next}>
           {step === "about" && (
             <AboutStep
@@ -782,9 +933,10 @@ export function ObjectForm(props: ObjectFormProps) {
               categories={categories}
               editing={editing !== null}
               images={images}
-              onAddImages={(added) =>
-                setImages((current) => [...current, ...added])
-              }
+              onAddImages={(added) => {
+                setLostImages(0);
+                setImages((current) => [...current, ...added]);
+              }}
               onRemoveImage={removeImage}
               onCropImage={cropImage}
               titleField={titleField}

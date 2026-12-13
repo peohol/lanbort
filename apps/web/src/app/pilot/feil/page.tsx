@@ -155,6 +155,7 @@ export default async function PilotDefectsPage() {
             path="/api/pilot/defects"
             fixed={{ campaignId: campaign.id }}
             submitLabel="Registrer feilen"
+            draft={`pilotfeil:${campaign.id}`}
           >
             <Field id="defect-title" label="Hva er feil, kort">
               <input id="defect-title" name="title" required maxLength={120} />

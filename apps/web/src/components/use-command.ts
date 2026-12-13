@@ -5,8 +5,13 @@ import { useState } from "react";
 import { announce } from "./announcer";
 import { type ApiFailureCode, postJson } from "./api-client";
 import { announceDataChanged } from "./data-changed";
-import { type ErrorMessages, errorMessage } from "./error-messages";
+import {
+  draftKeptMessages,
+  type ErrorMessages,
+  errorMessage,
+} from "./error-messages";
 import { expectReplacement, scrollFor } from "./navigation-stack";
+import type { Draft } from "./use-draft";
 
 /**
  * Where the user goes after the command: the page read again, another, or
@@ -33,7 +38,16 @@ export interface CommandOptions<T> {
   readonly onFailure?: (code: ApiFailureCode) => void;
   /** What the answer leads to here, such as a confirmation that tells it. */
   readonly onDone?: (data: T) => void;
+  /**
+   * The draft of what is sent (`useDraft`): it is gone once the command is
+   * done, and holds the key meanwhile, so sending again after the page is
+   * shown anew is still the same command.
+   */
+  readonly draft?: Draft;
 }
+
+/** Where a draft holds the key of the command it is sent with. */
+const keyField = "idempotencyKey";
 
 /**
  * Failures that say the page no longer shows what holds: what the user
@@ -65,6 +79,7 @@ export function useCommand<T = unknown>({
   messages,
   onFailure,
   onDone,
+  draft,
 }: CommandOptions<T>) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -77,10 +92,13 @@ export function useCommand<T = unknown>({
     if (pending) return false;
     setPending(true);
     setFailure(null);
+    const kept = draft?.read()[keyField];
+    const key = typeof kept === "string" ? kept : idempotencyKey;
+    if (idempotent) draft?.update({ [keyField]: key });
     const result = await postJson<T>(
       path,
       body,
-      idempotent ? { idempotencyKey } : {},
+      idempotent ? { idempotencyKey: key } : {},
     );
     setPending(false);
 
@@ -90,6 +108,7 @@ export function useCommand<T = unknown>({
       // they send after seeing the page again is a new command.
       if (result.code === "idempotency_key_reused") {
         setIdempotencyKey(crypto.randomUUID());
+        draft?.update({ [keyField]: undefined });
       }
       if (staleFailures.has(result.code)) router.refresh();
       onFailure?.(result.code);
@@ -98,6 +117,7 @@ export function useCommand<T = unknown>({
 
     // Done: the next send from the same control is a new command.
     setIdempotencyKey(crypto.randomUUID());
+    draft?.clear();
     announce(`Ferdig: ${done}`);
     announceDataChanged();
     onDone?.(result.data);
@@ -120,6 +140,11 @@ export function useCommand<T = unknown>({
     run,
     pending,
     failure,
-    error: failure && errorMessage(failure, messages),
+    error:
+      failure &&
+      errorMessage(failure, {
+        ...(draft?.kept ? draftKeptMessages : {}),
+        ...messages,
+      }),
   };
 }
