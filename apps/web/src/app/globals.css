@@ -793,6 +793,25 @@ button:disabled,
   white-space: nowrap;
 }
 
+/* What stands above the app while it lasts (being offline, a newer
+   version): it stays in view at the top, and the app's bar, with the
+   page's first row, stays under it (`--above-bar`, measured by
+   `StickyBars`). In a page held in the screen's frame, it simply takes its
+   place above the app. */
+.app-notices {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+}
+
+:root {
+  --above-bar: var(--notices-covers, 0px);
+}
+
+:root[data-frame] {
+  --above-bar: 0px;
+}
+
 /* UX-A11Y-009: without a network, in words at the top of every page. */
 .network-status,
 .app-updated {
@@ -943,7 +962,9 @@ button:disabled,
 }
 
 :root[data-bar="pinned"] {
-  scroll-padding-top: calc(var(--header-covers, var(--header-height)) + 0.5rem);
+  scroll-padding-top: calc(
+    var(--above-bar) + var(--header-covers, var(--header-height)) + 0.5rem
+  );
 }
 
 /* A bar that stays while the page scrolls shows its edge, and lets what
@@ -1710,6 +1731,17 @@ button:disabled,
   > :is(.place-bar, h1):first-child {
   position: fixed;
   top: 0;
+}
+
+/* The app's bar and first row stay under what stands above the app. */
+:root[data-bar="pinned"] .app-header,
+:root[data-bar="pinned"] .app-content > main:first-child > h1:first-child,
+:root[data-bar="pinned"]
+  .app-content
+  > main:first-child
+  > .page-header:first-child
+  > :is(.place-bar, h1):first-child {
+  top: var(--above-bar);
 }
 
 /* Konto and Varsler as layers (UX-IA-002, UX-IA-020, `Layer`): on a phone

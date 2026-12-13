@@ -55,8 +55,10 @@ export default async function RootLayout({
     <html lang="nb" data-theme={themeAttribute(theme)}>
       <body>
         <NavigationProgress />
-        <NetworkStatus />
-        <AppUpdated />
+        <div className="app-notices">
+          <NetworkStatus />
+          <AppUpdated />
+        </div>
         {signedIn ? (
           <AttentionProvider initial={attention ?? noAttention}>
             <ForgetEncryptedChat userId={account.userId} />

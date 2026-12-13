@@ -5,8 +5,9 @@ import { announce } from "./announcer";
 import { getJson } from "./api-client";
 import { isOutdated, subscribeToUpdates } from "./app-updates";
 
-const updated =
-  "Lånbort er oppdatert. Last inn siden på nytt når det passer, så får du den nye versjonen.";
+/** Short, so it takes a single row above the app even on a phone. */
+const updated = "Lånbort er oppdatert.";
+const announced = `${updated} Last inn siden på nytt når det passer, så får du den nye versjonen.`;
 
 /**
  * How long a tab may have been away before coming back asks the server,
@@ -32,7 +33,7 @@ export function AppUpdated() {
 
   useEffect(() => {
     if (outdated) {
-      announce(updated);
+      announce(announced);
       return;
     }
 

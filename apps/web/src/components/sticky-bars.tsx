@@ -8,6 +8,7 @@ import { useEffect } from "react";
  * leaves room for them (globals.css).
  */
 const bars = [
+  [".app-notices", "--notices-covers", "offsetHeight"],
   [".app-header", "--header-covers", "offsetHeight"],
   [".main-navigation", "--nav-covers", "offsetHeight"],
   [".header-actions", "--actions-covers", "offsetWidth"],

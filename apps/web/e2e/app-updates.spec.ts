@@ -81,10 +81,8 @@ test("a tab that comes back after a while learns of an update before anything is
 
   await page.clock.fastForward("11:00");
   await comeBack();
-  await expect(notice(page)).toContainText(
-    "Lånbort er oppdatert. Last inn siden på nytt når det passer",
-  );
-  await expect(page.locator("[aria-live=polite]")).toContainText(
-    "Lånbort er oppdatert.",
+  await expect(notice(page)).toContainText("Lånbort er oppdatert.");
+  await expect(page.locator("[aria-live=polite]")).toHaveText(
+    "Lånbort er oppdatert. Last inn siden på nytt når det passer, så får du den nye versjonen.",
   );
 });
