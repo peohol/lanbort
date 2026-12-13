@@ -238,6 +238,7 @@ export default async function NewCasePage({
           fixed={{ environmentId: start.environmentId }}
           next={caseHref("{caseId}")}
           submitLabel="Send til administratorene"
+          draft={`kontakt:${start.environmentId}`}
         >
           <Body label="Melding" />
         </CommandForm>

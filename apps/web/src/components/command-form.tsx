@@ -1,11 +1,12 @@
 "use client";
 
-import type { FormEvent, ReactNode } from "react";
+import { type FormEvent, type ReactNode, useRef } from "react";
 import { BusyButton } from "./busy-button";
 import type { ErrorMessages } from "./error-messages";
 import { ErrorText } from "./error-text";
 import { fillHref, formBody, formValues } from "./form-body";
 import { useCommand } from "./use-command";
+import { useDraft, useFormDraft } from "./use-draft";
 
 /**
  * A form that sends one command (WP-80). The fields are plain controls with
@@ -15,7 +16,9 @@ import { useCommand } from "./use-command";
  * the user filled in (UX-A11Y-009) and says why next to the button.
  *
  * The submit label names what happens (UX-INT-003). `errorId` lets fields
- * point to the error with `fieldErrorProps`.
+ * point to the error with `fieldErrorProps`. With `draft`, what the user
+ * types in the named fields is kept until it is sent (`useDraft`), through
+ * going elsewhere, reloading and signing in again.
  */
 export function CommandForm({
   path,
@@ -28,6 +31,7 @@ export function CommandForm({
   errorId,
   secondary = false,
   messages,
+  draft: draftName,
   children,
 }: {
   path: string;
@@ -44,8 +48,13 @@ export function CommandForm({
   secondary?: boolean;
   /** What a failure means here, where the general words are not enough. */
   messages?: ErrorMessages;
+  /** The name of the form's draft, unique for the account (`useDraft`). */
+  draft?: string;
   children?: ReactNode;
 }) {
+  const form = useRef<HTMLFormElement>(null);
+  const draft = useDraft(draftName);
+  useFormDraft(form, draft);
   const command = useCommand({
     path,
     done,
@@ -53,6 +62,7 @@ export function CommandForm({
     ...(messages ? { messages } : {}),
     after: next ? (data) => fillHref(next, data) : "refresh",
     replace,
+    draft,
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -61,7 +71,7 @@ export function CommandForm({
   }
 
   return (
-    <form onSubmit={submit}>
+    <form ref={form} onSubmit={submit}>
       {children}
       <div className="actions">
         <BusyButton

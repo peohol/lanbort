@@ -74,6 +74,7 @@ export function ConditionReports({
                     fixed={{ loanId, reportId: report.id, kind }}
                     submitLabel="Send svaret"
                     done="Svaret ditt står under opplysningen"
+                    draft={`skadesvar:${report.id}:${kind}`}
                   >
                     <Field id={id} label={field}>
                       <textarea
@@ -124,6 +125,7 @@ export function ReportCondition({
         fixed={{ loanId }}
         submitLabel="Meld det"
         done="Opplysningen står på lånet"
+        draft={`skade:${loanId}`}
       >
         <Field
           id="skade-beskrivelse"

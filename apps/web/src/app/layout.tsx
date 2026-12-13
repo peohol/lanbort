@@ -10,6 +10,7 @@ import { ForgetEncryptedChat } from "@/chat/forget-encrypted-chat";
 import { AttentionProvider } from "@/components/attention";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { NetworkStatus } from "@/components/network-status";
+import { DraftAccount } from "@/components/use-draft";
 import { restingNotice } from "@/presentation/account";
 import { themeAttribute } from "@/presentation/theme";
 import { getPageAccount, pageQuery } from "@/server/session";
@@ -54,26 +55,28 @@ export default async function RootLayout({
     // The chosen theme is on the page from the start, so it never flashes.
     <html lang="nb" data-theme={themeAttribute(theme)}>
       <body>
-        <NavigationProgress />
-        <div className="app-notices">
-          <NetworkStatus />
-          <AppUpdated />
-        </div>
-        {signedIn ? (
-          <AttentionProvider initial={attention ?? noAttention}>
-            <ForgetEncryptedChat userId={account.userId} />
-            <AppShell
-              realName={account.realName ?? ""}
-              pictureId={account.picture.pictureId}
-              notice={restingNotice(account.status)}
-            >
-              {children}
-            </AppShell>
-          </AttentionProvider>
-        ) : (
-          children
-        )}
-        {layer}
+        <DraftAccount userId={signedIn ? account.userId : null}>
+          <NavigationProgress />
+          <div className="app-notices">
+            <NetworkStatus />
+            <AppUpdated />
+          </div>
+          {signedIn ? (
+            <AttentionProvider initial={attention ?? noAttention}>
+              <ForgetEncryptedChat userId={account.userId} />
+              <AppShell
+                realName={account.realName ?? ""}
+                pictureId={account.picture.pictureId}
+                notice={restingNotice(account.status)}
+              >
+                {children}
+              </AppShell>
+            </AttentionProvider>
+          ) : (
+            children
+          )}
+          {layer}
+        </DraftAccount>
         <Announcer />
       </body>
     </html>

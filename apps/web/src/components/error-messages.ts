@@ -34,6 +34,12 @@ const messages: ErrorMessages = {
     "Forespørselen kom ikke fra Lånbort sin side. Last siden på nytt og prøv igjen.",
 };
 
+/** Where what the user filled in is kept (`useDraft`) through signing in. */
+export const draftKeptMessages: ErrorMessages = {
+  unauthenticated:
+    "Du er ikke logget inn lenger. Det du har fylt ut her, er tatt vare på. Last siden på nytt for å logge inn igjen; etterpå kommer du tilbake hit.",
+};
+
 /** Sign-in and registration: the address belongs to another account. */
 export const emailInUseMessages: ErrorMessages = {
   conflict:

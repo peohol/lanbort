@@ -1,7 +1,7 @@
 "use client";
 
 import { caseEntryBodySchema } from "@lanbort/contracts";
-import { useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 import { BusyButton } from "@/components/busy-button";
 import {
   type Consequences,
@@ -10,6 +10,7 @@ import {
 import { ErrorText, fieldErrorProps } from "@/components/error-text";
 import { Field } from "@/components/field";
 import { useCommand } from "@/components/use-command";
+import { useDraft, useDraftState } from "@/components/use-draft";
 
 /**
  * Closing a report or a mediation (PS-COM-020): the sheet says what closing
@@ -28,11 +29,13 @@ export function CloseWithMessage({
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   const errorId = `${id}-feil`;
-  const [body, setBody] = useState("");
+  const draft = useDraft(`lukking:${caseId}`);
+  const [body, setBody] = useDraftState(draft, "body", "");
   const command = useCommand({
     path: `/api/cases/${caseId}/close`,
     done: "Saken er lukket",
     after: "refresh",
+    draft,
   });
 
   async function close() {

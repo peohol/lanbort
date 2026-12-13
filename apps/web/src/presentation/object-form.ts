@@ -122,6 +122,46 @@ export function rebaseDraft(
   ) as unknown as ObjectDraft;
 }
 
+/** The fields the user changed from `base`, as a draft keeps them. */
+export const changesOf = (
+  base: ObjectDraft,
+  draft: ObjectDraft,
+): Partial<ObjectDraft> =>
+  Object.fromEntries(
+    changedFields(base, draft).map((field) => [field, draft[field]]),
+  );
+
+const isInterval = (value: unknown): value is DraftInterval =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as DraftInterval).start === "string" &&
+  typeof (value as DraftInterval).end === "string";
+
+/**
+ * Kept changes put back on what holds now: each field the user changed,
+ * as they left it, and what holds now in the rest, so a kept draft never
+ * undoes what was saved since (PS-OBJ-013). Anything else is left out.
+ */
+export function withChanges(base: ObjectDraft, kept: unknown): ObjectDraft {
+  const changes = (
+    typeof kept === "object" && kept !== null ? kept : {}
+  ) as Record<string, unknown>;
+  const text = (field: Exclude<ObjectChangeField, "availability">) =>
+    typeof changes[field] === "string" ? changes[field] : base[field];
+  const availability = changes.availability;
+
+  return {
+    title: text("title"),
+    categoryId: text("categoryId"),
+    description: text("description"),
+    loanTerms: text("loanTerms"),
+    availability:
+      Array.isArray(availability) && availability.every(isInterval)
+        ? availability.map(({ start, end }) => ({ start, end }))
+        : base.availability,
+  };
+}
+
 /**
  * The periods that share a day with another, by their place in the list.
  * The API refuses those (PS-OBJ-003); periods that only touch are fine,

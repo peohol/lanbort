@@ -3,6 +3,7 @@
 import type { ChatConversation, ChatMessage } from "@lanbort/contracts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { announceDataChanged } from "@/components/data-changed";
+import { useDraft, useRestoredDraft } from "@/components/use-draft";
 import { ChatApiError, chatApi } from "./api";
 import { useLiveRefresh } from "./live";
 import { chatErrorMessage } from "./messages";
@@ -15,7 +16,24 @@ export interface OutgoingMessage {
   state: "sending" | "failed";
   /** Once sent: the message it became, until the history has it. */
   messageId?: string;
+  /** The server said no, so it was not sent; not for a lost answer. */
+  refused?: boolean;
 }
+
+/** The name of a conversation's draft (`useDraft`). */
+export const conversationDraft = (id: string) => `samtale:${id}`;
+
+/** Where the draft holds what was sent without an answer. */
+const unansweredField = "unanswered";
+
+const noOutgoing: OutgoingMessage[] = [];
+
+/** A kept message that went without an answer: its key and text. */
+const isUnanswered = (value: unknown): value is { key: string; text: string } =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as { key?: unknown }).key === "string" &&
+  typeof (value as { text?: unknown }).text === "string";
 
 /** Whether message position `a` comes after `b` (positions are big). */
 export const isAfter = (a: string, b: string | null) =>
@@ -24,13 +42,17 @@ export const isAfter = (a: string, b: string | null) =>
 /**
  * One conversation as its participant reads it, on any of their devices
  * (ADR-0012 §3): what it is, its history from the server page by page, new
- * messages while the page is shown, and what the reader is sending.
+ * messages while the page is shown, and what the reader is sending. What
+ * was sent without an answer is kept in the conversation's draft and sent
+ * again with the same key once the conversation is shown anew, so it is
+ * neither lost nor sent twice (PS-NFR-005–006).
  */
 export function useConversation(id: string) {
   const [info, setInfo] = useState<ChatConversation>();
   const [messages, setMessages] = useState<ChatMessage[]>();
   const [older, setOlder] = useState(false);
-  const [outgoing, setOutgoing] = useState<OutgoingMessage[]>([]);
+  const [outgoing, setOutgoing] = useState(noOutgoing);
+  const draft = useDraft(conversationDraft(id));
   const [error, setError] = useState<string | null>(null);
   const newest = useRef<string | null>(null);
   const fetching = useRef<Promise<void> | null>(null);
@@ -114,22 +136,51 @@ export function useConversation(id: string) {
             each.key === message.key ? { ...each, ...change } : each,
           ),
         );
-      update({ state: "sending" });
+      update({ state: "sending", refused: false });
       try {
         const { messageId } = await chatApi.send(id, message.text, message.key);
         update({ messageId });
         await refresh();
         return true;
       } catch (problem) {
-        update({ state: "failed" });
-        if (!(problem instanceof ChatApiError && problem.code === "network")) {
-          setError(chatErrorMessage(problem));
-        }
+        const lost =
+          problem instanceof ChatApiError && problem.code === "network";
+        update({ state: "failed", refused: !lost });
+        if (!lost) setError(chatErrorMessage(problem));
         return false;
       }
     },
     [id, refresh],
   );
+
+  // What is not known to be sent is kept, until the server has it or
+  // refuses it.
+  useEffect(() => {
+    if (outgoing === noOutgoing) return;
+    const unanswered = outgoing
+      .filter(({ messageId, refused }) => !messageId && !refused)
+      .map(({ key, text }) => ({ key, text }));
+    draft.update({
+      [unansweredField]: unanswered.length > 0 ? unanswered : undefined,
+    });
+  }, [draft, outgoing]);
+
+  // Sent again once shown anew: with the same key, the server tells
+  // whether it had it, and it is never sent twice.
+  useRestoredDraft(draft, (fields) => {
+    const kept = fields[unansweredField];
+    if (!Array.isArray(kept)) return;
+    const restored = kept
+      .filter(isUnanswered)
+      .map(({ key, text }): OutgoingMessage => ({
+        key,
+        text,
+        state: "sending",
+      }));
+    if (restored.length === 0) return;
+    setOutgoing(restored);
+    for (const message of restored) void deliver(message);
+  });
 
   /** Sends what the reader wrote; true once the server has it. */
   const send = useCallback(

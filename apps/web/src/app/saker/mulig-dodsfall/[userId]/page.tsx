@@ -75,6 +75,7 @@ export default async function UnavailabilityReportPage({
         fixed={{ userId }}
         next={caseHref("{caseId}")}
         submitLabel="Send meldingen"
+        draft={`mulig-dodsfall:${userId}`}
       >
         <Field
           id="tekst"

@@ -1,7 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { announce } from "./announcer";
 import { getJson } from "./api-client";
 import { isOutdated, subscribeToUpdates } from "./app-updates";
@@ -18,20 +17,14 @@ const announced = `${updated} Last inn siden på nytt når det passer, så får 
 const checkAfterMs = 10 * 60_000;
 
 /**
- * What a page that has been filled in says before it is loaded again:
- * what is only on the page is not kept through that.
- */
-const willBeLost =
-  "Det du har fylt ut på denne siden, blir borte når siden lastes inn på nytt.";
-
-/**
  * A release reaches an open tab only when the page is loaded again
  * (PS-NFR-004–006, UX-P21–22). Once the API answers from another version,
  * the tab says so calmly at the top of every page and offers to load the
- * page again, but never does it by itself, so nothing on the page is lost
- * meanwhile. Where the user has filled in something on the page, the offer
- * says first that it would be lost and asks again. Moving to another page
- * loads the new version anyway (Next.js does so when its build differs).
+ * page again, but never does it by itself. Loading it again is like any
+ * other: what the user filled in is kept in the tab's drafts (`useDraft`),
+ * and a form with something that cannot be kept asks first. Moving to
+ * another page loads the new version anyway (Next.js does so when its
+ * build differs).
  */
 export function AppUpdated() {
   const outdated = useSyncExternalStore(
@@ -39,22 +32,6 @@ export function AppUpdated() {
     isOutdated,
     () => false,
   );
-  const edited = useRef(false);
-  const pathname = usePathname();
-  // Asked on this page only.
-  const [askedOn, setAskedOn] = useState<string | null>(null);
-  const asking = askedOn === pathname;
-
-  // Anything typed or chosen in a field counts, until the next page.
-  useEffect(() => {
-    edited.current = false;
-    const mark = () => {
-      edited.current = true;
-    };
-
-    document.addEventListener("input", mark, true);
-    return () => document.removeEventListener("input", mark, true);
-  }, [pathname]);
 
   useEffect(() => {
     if (outdated) {
@@ -82,35 +59,16 @@ export function AppUpdated() {
 
   if (!outdated) return null;
 
-  function reload() {
-    if (edited.current && !asking) {
-      setAskedOn(pathname);
-      announce(willBeLost);
-      return;
-    }
-
-    window.location.reload();
-  }
-
   return (
     <p className="app-updated">
-      <span>{asking ? willBeLost : updated}</span>
+      <span>{updated}</span>
       <button
         className="button button-secondary"
         type="button"
-        onClick={reload}
+        onClick={() => window.location.reload()}
       >
-        {asking ? "Last inn likevel" : "Last inn på nytt"}
+        Last inn på nytt
       </button>
-      {asking ? (
-        <button
-          className="button button-quiet"
-          type="button"
-          onClick={() => setAskedOn(null)}
-        >
-          Ikke nå
-        </button>
-      ) : null}
     </p>
   );
 }

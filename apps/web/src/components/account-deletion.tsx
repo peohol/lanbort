@@ -6,6 +6,7 @@ import { type ApiFailureCode, postJson } from "./api-client";
 import { BusyButton } from "./busy-button";
 import { errorMessage } from "./error-messages";
 import { ErrorText, fieldErrorProps } from "./error-text";
+import { forgetAllDrafts } from "./use-draft";
 
 /** The conflict here means something new binds the account. */
 const deletionMessage = (code: ApiFailureCode) =>
@@ -63,6 +64,8 @@ export function AccountDeletion() {
       return;
     }
 
+    // The account is signed out with it.
+    forgetAllDrafts();
     router.replace("/");
     router.refresh();
   }

@@ -8,6 +8,7 @@ import { ErrorText, fieldErrorProps } from "@/components/error-text";
 import { describedBy, Field } from "@/components/field";
 import { Icon, type IconName } from "@/components/icon";
 import { useCommand } from "@/components/use-command";
+import { oneOf, useDraft, useDraftState } from "@/components/use-draft";
 import styles from "../cases.module.css";
 
 /** Who a handler writes to: everyone, one participant, or the handlers. */
@@ -54,8 +55,9 @@ interface EntryFormProps {
  * what happens («Lagre notatet»). A correction is a new entry that names the
  * writer's own earlier one, which stays as it was, and reaches the same
  * people. With `correctOnly` it is the one thing to write: a handler
- * correcting their own entry once the case is closed. Once an entry is
- * sent, the form starts afresh for the next.
+ * correcting their own entry once the case is closed. What is written is
+ * kept until it is sent (`useDraft`). Once an entry is sent, the form
+ * starts afresh for the next.
  */
 export function EntryForm(props: EntryFormProps) {
   const [round, setRound] = useState(0);
@@ -83,10 +85,21 @@ function EntryFormRound({
 }: EntryFormProps & { onSent: () => void }) {
   const id = useId();
   const errorId = `${id}-feil`;
-  const [body, setBody] = useState("");
-  const [audience, setAudience] = useState(audiences[0]?.value ?? "");
-  const [corrects, setCorrects] = useState(
+  const draft = useDraft(
+    `innlegg:${caseId}:${correctOnly ? "rettelse" : "nytt"}`,
+  );
+  const [body, setBody] = useDraftState(draft, "body", "");
+  const [audience, setAudience] = useDraftState(
+    draft,
+    "audience",
+    audiences[0]?.value ?? "",
+    oneOf(audiences.map(({ value }) => value)),
+  );
+  const [corrects, setCorrects] = useDraftState(
+    draft,
+    "corrects",
     correctOnly ? (correctable[0]?.id ?? "") : "",
+    oneOf(correctable.map(({ id }) => id)),
   );
   const corrected = correctable.find((entry) => entry.id === corrects);
   const chosen = audiences.find((choice) => choice.value === audience);
@@ -97,6 +110,7 @@ function EntryFormRound({
   const command = useCommand({
     path: `/api/cases/${caseId}/entries`,
     done: note ? "Notatet er lagret" : "Innlegget er sendt",
+    draft,
   });
 
   async function submit(event: FormEvent) {

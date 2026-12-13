@@ -63,19 +63,9 @@ test("a field the newer API no longer takes is said as an update, and nothing fi
   );
   await expect(notice(page)).toContainText("Lånbort er oppdatert.");
 
-  // What is filled in is only on the page, so loading it again asks first.
+  // Loading the page again gives the version the server runs.
   await page.unrouteAll();
   await notice(page).getByRole("button", { name: "Last inn på nytt" }).click();
-  await expect(notice(page)).toContainText(
-    "Det du har fylt ut på denne siden, blir borte når siden lastes inn på nytt.",
-  );
-  await notice(page).getByRole("button", { name: "Ikke nå" }).click();
-  await expect(notice(page)).toContainText("Lånbort er oppdatert.");
-  await expect(page.getByLabel("E-postadresse")).toHaveValue(email);
-
-  // Loading the page again gives the version the server runs.
-  await notice(page).getByRole("button", { name: "Last inn på nytt" }).click();
-  await notice(page).getByRole("button", { name: "Last inn likevel" }).click();
   await expect(page.getByLabel("E-postadresse")).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
   await page.getByLabel("E-postadresse").fill(email);
@@ -108,6 +98,32 @@ test("a tab that comes back after a while learns of an update before anything is
   await expect(page.locator("[aria-live=polite]")).toHaveText(
     "Lånbort er oppdatert. Last inn siden på nytt når det passer, så får du den nye versjonen.",
   );
+});
+
+/**
+ * #268: loading the page again from the notice is like any other, so what
+ * the user filled in is kept in the tab's draft and comes back.
+ */
+test("loading again from the notice keeps a form's draft", async ({ page }) => {
+  const version = await newerVersion(page);
+  await registerThroughApi(page.request);
+  await page.clock.install();
+  await page.goto("/miljoer/ny");
+  await page.getByLabel("Navn").fill("Vestbyen bibliotek");
+  await page.route("**/api/health", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), [appVersionHeader]: version },
+    });
+  });
+  await comeBackAfterAWhile(page);
+
+  await page.unrouteAll();
+  await page.clock.resume();
+  await notice(page).getByRole("button", { name: "Last inn på nytt" }).click();
+  await expect(notice(page)).toHaveCount(0);
+  await expect(page.getByLabel("Navn")).toHaveValue("Vestbyen bibliotek");
 });
 
 /**

@@ -20,6 +20,7 @@ import { useStack } from "@/components/navigation-stack";
 import { PlaceBar } from "@/components/place-bar";
 import { Icon } from "@/components/icon";
 import { useScreenFrame } from "@/components/screen-frame";
+import { type Draft, useDraft, useDraftState } from "@/components/use-draft";
 import { chatAboutHref } from "@/navigation/chat";
 import { loanHref, personHref } from "@/navigation/routes";
 import styles from "./chat.module.css";
@@ -30,6 +31,7 @@ import { type ChatLoan, type ChatLoans, cameFromFirst } from "./loans";
 import { Notice } from "./notice";
 import { dayHeading, messageTime, sameDay } from "./time";
 import {
+  conversationDraft,
   isAfter,
   type OutgoingMessage,
   useConversation,
@@ -178,17 +180,20 @@ function Messages({
 }
 
 function Composer({
+  draft,
   limit,
   short,
   onSend,
 }: {
+  /** Where what is written is kept until it is sent (`useDraft`). */
+  draft: Draft;
   /** The longest message the conversation takes. */
   limit: number;
   /** Only short messages here: the room left is shown as one writes. */
   short: boolean;
   onSend: (text: string) => void;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useDraftState(draft, "text", "");
   const message = text.trim();
   const room = limit - message.length;
   const tooLong = room < 0;
@@ -276,6 +281,7 @@ function Conversation({ id, loans }: { id: string; loans: ChatLoans }) {
     markRead,
     error,
   } = useConversation(id);
+  const draft = useDraft(conversationDraft(id));
   const [divider, setDivider] = useState<string | null>();
   const [jump, setJump] = useState(false);
   const list = useRef<HTMLDivElement>(null);
@@ -517,6 +523,7 @@ function Conversation({ id, loans }: { id: string; loans: ChatLoans }) {
           )}
           {info?.open && (
             <Composer
+              draft={draft}
               limit={chatMessageCharacters(info.kind)}
               short={logistics}
               onSend={(text) => void write(text)}
