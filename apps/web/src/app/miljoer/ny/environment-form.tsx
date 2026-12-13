@@ -5,10 +5,11 @@ import {
   maxRequirements,
   type RequirementKind,
 } from "@lanbort/contracts";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { AreaField } from "@/components/area-field";
 import { CommandForm } from "@/components/command-form";
 import { describedBy, Field } from "@/components/field";
+import { useDraft, useDraftState } from "@/components/use-draft";
 import { environmentHref } from "@/navigation/routes";
 import {
   environmentTypeExplanations,
@@ -29,20 +30,27 @@ const requirementLabels: Record<RequirementKind, string> = {
   acceptance: "Regel nye medlemmer godtar",
 };
 
-interface Draft {
+interface RequirementDraft {
   readonly key: string;
   readonly kind: RequirementKind;
   readonly text: string;
 }
 
+const draftName = "nytt-miljo";
+
 /**
  * A new environment (PS-ENV-001–003): name, type in plain words, what it
  * is for, where it is, and what new members answer or accept. The creator
- * becomes its owner and is led to its page.
+ * becomes its owner and is led to its page. What is filled in is kept
+ * until it is sent (`useDraft`), except the area on the map.
  */
 export function EnvironmentForm() {
   const id = useId();
-  const [drafts, setDrafts] = useState<readonly Draft[]>([]);
+  const [drafts, setDrafts] = useDraftState<readonly RequirementDraft[]>(
+    useDraft(draftName),
+    "requirements",
+    [],
+  );
   const add = (kind: RequirementKind) =>
     setDrafts((current) => [
       ...current,
@@ -59,6 +67,7 @@ export function EnvironmentForm() {
     <CommandForm
       path="/api/environments"
       submitLabel="Opprett miljøet"
+      draft={draftName}
       next={environmentHref("{environmentId}")}
       fixed={{
         requirements: drafts

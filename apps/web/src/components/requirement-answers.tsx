@@ -1,9 +1,10 @@
 "use client";
 
 import type { Requirement } from "@lanbort/contracts";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { CommandForm } from "./command-form";
 import { Field } from "./field";
+import { useDraft, useDraftState } from "./use-draft";
 
 /** An answer already given: text, or null for an accepted requirement. */
 interface GivenAnswer {
@@ -20,7 +21,8 @@ interface GivenAnswer {
  * sees what is sent.
  *
  * The answers are given to the membership process, not to a profile
- * (UX-PRIV-009), and the help says so.
+ * (UX-PRIV-009), and the help says so. They are kept until they are sent
+ * (`useDraft`).
  */
 export function RequirementAnswers({
   environmentId,
@@ -42,10 +44,17 @@ export function RequirementAnswers({
   note?: ReactNode;
   secondary?: boolean;
 }) {
-  const [answers, setAnswers] = useState<Record<string, string | boolean>>(() =>
-    Object.fromEntries(
-      given.map(({ requirementId, answer }) => [requirementId, answer ?? true]),
-    ),
+  const draftName = `krav:${environmentId}`;
+  const [answers, setAnswers] = useDraftState<Record<string, string | boolean>>(
+    useDraft(draftName),
+    "answers",
+    () =>
+      Object.fromEntries(
+        given.map(({ requirementId, answer }) => [
+          requirementId,
+          answer ?? true,
+        ]),
+      ),
   );
   const set = (id: string, value: string | boolean) =>
     setAnswers((current) => ({ ...current, [id]: value }));
@@ -56,6 +65,7 @@ export function RequirementAnswers({
       submitLabel={submitLabel}
       {...(next ? { next } : {})}
       secondary={secondary}
+      draft={draftName}
       fixed={{
         environmentId,
         answers: requirements.map(({ id, kind }) =>

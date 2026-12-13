@@ -9,7 +9,7 @@ import type {
   LoanOrigin,
   ShownOwner,
 } from "@lanbort/contracts";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import { BusyButton } from "@/components/busy-button";
 import { ErrorText } from "@/components/error-text";
 import { describedBy, Field } from "@/components/field";
@@ -18,6 +18,7 @@ import { OwnerNames } from "@/components/owner-names";
 import { PageHeader } from "@/components/page-header";
 import { Stepper } from "@/components/stepper";
 import { useCommand } from "@/components/use-command";
+import { oneOf, useDraft, useDraftState } from "@/components/use-draft";
 import { Choice } from "@/app/lan/_parts/choice";
 import styles from "@/app/lan/_parts/loan.module.css";
 import { loanRequestHref } from "@/navigation/routes";
@@ -46,8 +47,9 @@ const endChoices = [
  * The request in two short steps (UX-JRN-004, KF1 v2): when, then a review
  * of exactly what is sent, with an optional message and, between friends,
  * the declaration (PS-LOAN-003). Time is asked for once: a last day or a
- * number of days, never both. What is filled in stays while going back.
- * Nothing is agreed until an owner approves, on the terms shown.
+ * number of days, never both. What is filled in stays while going back,
+ * and is kept until it is sent (`useDraft`). Nothing is agreed until an
+ * owner approves, on the terms shown.
  */
 export function RequestForm({
   objectId,
@@ -82,13 +84,24 @@ export function RequestForm({
   from: { href: string; label: string };
   today: string;
 }) {
-  const [reviewing, setReviewing] = useState(false);
-  const [startKind, setStartKind] = useState<DesiredStart["kind"]>("date");
-  const [startDate, setStartDate] = useState(today);
-  const [endKind, setEndKind] = useState<DesiredEnd["kind"]>("date");
-  const [endDate, setEndDate] = useState("");
-  const [days, setDays] = useState("");
-  const [message, setMessage] = useState("");
+  const draft = useDraft(`foresporsel:${objectId}`);
+  const [reviewing, setReviewing] = useDraftState(draft, "reviewing", false);
+  const [startKind, setStartKind] = useDraftState<DesiredStart["kind"]>(
+    draft,
+    "startKind",
+    "date",
+    oneOf(startChoices.map(({ value }) => value)),
+  );
+  const [startDate, setStartDate] = useDraftState(draft, "startDate", today);
+  const [endKind, setEndKind] = useDraftState<DesiredEnd["kind"]>(
+    draft,
+    "endKind",
+    "date",
+    oneOf(endChoices.map(({ value }) => value)),
+  );
+  const [endDate, setEndDate] = useDraftState(draft, "endDate", "");
+  const [days, setDays] = useDraftState(draft, "days", "");
+  const [message, setMessage] = useDraftState(draft, "message", "");
   const heading = useRef<HTMLSpanElement>(null);
   const ids = useId();
   const command = useCommand<LoanRequestResult>({
@@ -97,6 +110,7 @@ export function RequestForm({
     after: ({ requestId }) => loanRequestHref(requestId),
     // Once sent, the form is done with: back from the request skips it.
     replace: true,
+    draft,
     messages: {
       conflict:
         "Tingen er ikke ledig i hele tiden du ba om, eller vilkårene er endret. Siden viser nå det som gjelder. Se over og send igjen om det fortsatt passer.",

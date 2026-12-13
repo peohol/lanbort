@@ -68,6 +68,7 @@ export function QuestionList({
                 fixed={{ questionId: question.id }}
                 submitLabel="Send svaret"
                 secondary
+                draft={`sporsmalssvar:${question.id}`}
               >
                 <Field id={`svar-${question.id}`} label="Svaret ditt">
                   <textarea
@@ -131,6 +132,7 @@ export function Questions({
         fixed={{ environmentId, objectId }}
         submitLabel="Still spørsmålet"
         secondary
+        draft={`sporsmal:${environmentId}:${objectId}`}
       >
         <Field id={askId} label="Spør om tingen" help={askHelp}>
           <textarea

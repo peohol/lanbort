@@ -260,6 +260,7 @@ function Mediation({ loan }: { loan: Loan }) {
             fixed={{ loanId: loan.id }}
             submitLabel="Be om mekling"
             done="Miljøets administratorer er bedt om å mekle"
+            draft={`mekling:${loan.id}`}
           >
             <Field id="mekling" label="Hva har skjedd?" help={help}>
               <textarea
