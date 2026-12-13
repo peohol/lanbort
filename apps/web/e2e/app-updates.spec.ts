@@ -49,9 +49,19 @@ test("a field the newer API no longer takes is said as an update, and nothing fi
   );
   await expect(notice(page)).toContainText("Lånbort er oppdatert.");
 
-  // Loading the page again gives the version the server runs.
+  // What is filled in is only on the page, so loading it again asks first.
   await page.unrouteAll();
   await notice(page).getByRole("button", { name: "Last inn på nytt" }).click();
+  await expect(notice(page)).toContainText(
+    "Det du har fylt ut på denne siden, blir borte når siden lastes inn på nytt.",
+  );
+  await notice(page).getByRole("button", { name: "Ikke nå" }).click();
+  await expect(notice(page)).toContainText("Lånbort er oppdatert.");
+  await expect(page.getByLabel("E-postadresse")).toHaveValue(email);
+
+  // Loading the page again gives the version the server runs.
+  await notice(page).getByRole("button", { name: "Last inn på nytt" }).click();
+  await notice(page).getByRole("button", { name: "Last inn likevel" }).click();
   await expect(page.getByLabel("E-postadresse")).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
   await page.getByLabel("E-postadresse").fill(email);
