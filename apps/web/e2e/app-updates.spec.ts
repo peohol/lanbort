@@ -9,6 +9,20 @@ import { newEmail, registerThroughApi } from "./helpers";
  */
 const notice = (page: Page) => page.locator(".app-updated");
 
+/**
+ * Comes back to the tab after more than the while that makes it ask, until
+ * the notice shows: the page may still be getting ready to listen.
+ */
+async function comeBackAfterAWhile(page: Page) {
+  await expect(async () => {
+    await page.clock.fastForward("11:00");
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    await expect(notice(page)).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+}
+
 async function newerVersion(page: Page) {
   const response = await page.request.get("/api/health");
   const own = response.headers()[appVersionHeader.toLowerCase()];
@@ -89,8 +103,7 @@ test("a tab that comes back after a while learns of an update before anything is
   await comeBack();
   await expect(notice(page)).toHaveCount(0);
 
-  await page.clock.fastForward("11:00");
-  await comeBack();
+  await comeBackAfterAWhile(page);
   await expect(notice(page)).toContainText("Lånbort er oppdatert.");
   await expect(page.locator("[aria-live=polite]")).toHaveText(
     "Lånbort er oppdatert. Last inn siden på nytt når det passer, så får du den nye versjonen.",
@@ -117,11 +130,7 @@ test("what stands above the app keeps the bar and the areas under it, and scroll
       headers: { ...response.headers(), [appVersionHeader]: version },
     });
   });
-  await page.clock.fastForward("11:00");
-  await page.evaluate(() =>
-    document.dispatchEvent(new Event("visibilitychange")),
-  );
-  await expect(notice(page)).toBeVisible();
+  await comeBackAfterAWhile(page);
   await page.clock.resume();
 
   const root = page.locator("html");
