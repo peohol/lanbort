@@ -6,9 +6,9 @@
 
 <!-- Closes #N når PR-en fullfører Issue-et, ellers Refs #N. -->
 
-## Trenger Peders beslutning eller testing
+## Må vente på Peder før sammenslåing
 
-<!-- «Nei», eller hva Peder må godkjenne (docs/prosjektinstruks.md §4) eller teste selv. -->
+<!-- Normalt «Nei». Ellers punktet i docs/prosjektinstruks.md §4, den åpne beslutningen eller den tekniske sperren, og hva han skal ta stilling til. Det han gjerne kan prøve etter utrulling, hører ikke hjemme her. -->
 
 ## Utrulling
 

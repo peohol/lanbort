@@ -22,11 +22,13 @@ If you can safely do something yourself, do it. Do not ask the owner to edit fil
 
 Make technical choices yourself, preferring in order: existing repository conventions; the simplest robust solution; conventional, well-supported technology; low maintenance; security and reliability; reversible changes; fewer dependencies. Do not present technical options for him to choose unless the choice materially changes the product.
 
+An order to implement something includes finishing it, independent review, merge and ordinary automatic deployment, without asking him again, unless the order itself says otherwise ([`docs/prosjektinstruks.md`](docs/prosjektinstruks.md) §3–4). When in doubt, investigate the order, the decisions in `docs/`, the code and relevant sources, try the solution and clarify with the coordinator before asking him.
+
 For small, clear tasks, implement directly. For larger, ambiguous, risky or cross-cutting tasks, inspect the code and plan first. When repeated attempts make no progress (the same failing test, CI job or tool), stop, find the cause and change approach instead of retrying.
 
 ### When the owner may need to act
 
-Only for what you genuinely cannot do: physically testing behaviour on a device or UI you cannot access; obtaining or entering keys, tokens or credentials; genuine **product decisions** where the intended choice cannot reasonably be inferred; and the approvals listed in `docs/prosjektinstruks.md` §4. When a confirmation requires an exact phrase, give it in a standalone code block.
+Only for what you genuinely cannot do: testing that needs a person or a device you cannot access (normally as feedback after deployment, not as a condition for merging); obtaining or entering keys, tokens or credentials; genuine **product decisions** where the intended choice cannot reasonably be inferred; and the approvals listed in `docs/prosjektinstruks.md` §4. Every request names the concrete rule, open decision or confirmed technical block it is about. When a confirmation requires an exact phrase, give it in a standalone code block.
 
 Before asking him to do a technical step in an external service: check the service's current official documentation, reduce the task to the minimum, and explain it step by step in plain Norwegian (exactly what to click, copy or enter). Never ask him to paste secrets into chat or commit them; use the service's secret store. If you cannot verify the current steps, say so.
 
